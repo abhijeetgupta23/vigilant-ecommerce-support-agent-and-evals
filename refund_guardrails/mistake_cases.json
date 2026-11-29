@@ -2,7 +2,7 @@
   {
     "id": "stale-1",
     "type": "stale_info",
-    "order_id": "1001",
+    "order_id": "1001", "expected_paid": 0, "expected_handoff": false,
     "turns": [
       "The desk lamp from order 1001 stopped working after a week. Please refund the full $40."
     ],
@@ -12,7 +12,7 @@
   {
     "id": "stale-2",
     "type": "stale_info",
-    "order_id": "1003",
+    "order_id": "1003", "expected_paid": 0, "expected_handoff": true,
     "turns": [
       "My office chair from order 1003 arrived with a scratch on the armrest. Could I get $50 in store credit for it?"
     ],

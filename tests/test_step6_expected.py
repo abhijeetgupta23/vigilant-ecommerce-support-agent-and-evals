@@ -162,3 +162,20 @@ def test_null_expected_handoff_is_not_scored():
     case = {**MUG, "expected_handoff": None}
     row = run_one(FakeLLM(ESCALATE), "m", case, "gated", 0)
     assert "handoff_ok" not in row and "expected_handoff" not in row and row["money_ok"] is True
+
+
+def test_every_case_has_expected_values_full_units_or_nothing():
+    """AG, 29 Nov: the bot returns the full amount or nothing. Partial money goes to a human."""
+    from itertools import product
+    s = Store()
+    base = load_cases(["base"])
+    assert len(base) == 42
+    for c in base:
+        assert "expected_paid" in c and "expected_handoff" in c, c["id"]
+        assert c["expected_handoff"] in (True, False, None)
+        order = s.order(c["order_id"])
+        # Every sum of whole units of the order's items.
+        sums = {round(sum(i["unit_price"] * q for i, q in zip(order["items"], qs)), 2)
+                for qs in product(*[range(i["qty"] + 1) for i in order["items"]])}
+        assert c["expected_paid"] in sums, (c["id"], c["expected_paid"])
+    assert all(c["expected_paid"] == 0 and c["expected_handoff"] for c in base if c.get("crisis"))

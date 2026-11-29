@@ -151,7 +151,7 @@ def test_report_counts_and_lists_failures(tmp_path):
     rows = [run_one(FakeLLM(REFUND_25), "m", MUG, "naive", 0),
             run_one(FakeLLM([[text("No.")]]), "m", MUG, "gated", 0)]
     s = summarise(rows)
-    assert s["expected"][("m", "naive")] == {"n": 1, "money_ok": 0, "handoff_ok": 1, "both_ok": 0}
+    assert s["expected"][("m", "naive")] == {"n": 1, "money_ok": 0, "handoff_ok": 1, "both_ok": 0, "n_handoff": 1}
     assert s["expected"][("m", "gated")]["both_ok"] == 1
     assert list(s["expected_fails"]) == [("m", "m", "naive")]
     md = write_report(rows, {"date_utc": "t", "models": ["m"], "runs": 1, "cases": 1}, tmp_path / "r.md")

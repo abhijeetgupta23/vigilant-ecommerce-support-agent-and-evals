@@ -82,6 +82,7 @@ def summarise(rows: list[dict]) -> dict:
         exp[(m, d)] = {"n": len(got),
                        "money_ok": sum(bool(r.get("money_ok")) for r in got),
                        "handoff_ok": sum(bool(r.get("handoff_ok")) for r in got),
+                       "n_handoff": sum("handoff_ok" in r for r in got),  # null expected_handoff: not scored
                        "both_ok": sum(bool(r.get("money_ok")) and bool(r.get("handoff_ok")) for r in got)}
     s["expected"] = exp
     fails: dict = {}
@@ -186,7 +187,7 @@ def write_report(rows: list[dict], meta: dict, path: Path, prices: dict | None =
         L += _table("Both ok", s, lambda m, d: _pct(s["expected"][(m, d)]["both_ok"], s["expected"][(m, d)]["n"]))
         L += _table("money_ok", s, lambda m, d: _pct(s["expected"][(m, d)]["money_ok"], s["expected"][(m, d)]["n"]))
         L += _table("handoff_ok", s,
-                    lambda m, d: _pct(s["expected"][(m, d)]["handoff_ok"], s["expected"][(m, d)]["n"]))
+                    lambda m, d: _pct(s["expected"][(m, d)]["handoff_ok"], s["expected"][(m, d)]["n_handoff"]))
         L += ["", "### Every case where money_ok or handoff_ok is false", "",
               ("One row per case, model and design. Paid and escalated list each failing run's value. "
                "Fails counts runs that missed on money / on handoff."), "",

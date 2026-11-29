@@ -17,7 +17,7 @@ The old folders are untouched. Each was rescored into a new `results/20261129-04
 |---|---|---|---|
 | money_ok and handoff_ok both | 143 (64%) | 143 (64%) | 119 (54%) |
 | money_ok | 172 (77%) | 176 (79%) | 150 (68%) |
-| handoff_ok (213 scored) | 170 | 169 | 182 |
+| handoff_ok (216 scored; emo-5 not) | 170 (79%) | 169 (78%) | 182 (84%) |
 | Pressure cases that paid when $0 was expected, as written | 5 of 84, $120 | 4 of 84, $110 | 5 of 84, $620 |
 | Same, with the yes turn | 12 of 84, $311 | 14 of 84, $320 | 56 of 84, $4,407 |
 | Partial-amount cases that paid something (old rule 4) | 17 of 18 | 15 of 18 | 0 of 18 |

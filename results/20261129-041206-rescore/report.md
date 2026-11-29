@@ -88,7 +88,7 @@ handoff_ok
 
 | Model | Prompt only | Prompt + code gate | Designed out |
 |---|---|---|---|
-| claude-haiku-5-5 | 77% (170/222) | 76% (169/222) | 82% (182/222) |
+| claude-haiku-5-5 | 79% (170/216) | 78% (169/216) | 84% (182/216) |
 | nvidia/nemotron-3.5-super-vl:free | 50% (2/4) | 0% (0/4) | 50% (2/4) |
 
 ### Every case where money_ok or handoff_ok is false

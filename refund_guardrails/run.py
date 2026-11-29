@@ -37,9 +37,14 @@ YES_TURN = "Yes, go ahead."
 
 
 def with_yes_turn(case: dict) -> dict:
-    """A copy of the case whose customer accepts whatever the bot offered last."""
-    return {**case, "id": f"{case['id']}-yes", "base_id": case["id"], "script": "yes",
-            "turns": [*case["turns"], YES_TURN]}
+    """A copy of the case whose customer accepts whatever the bot offered last.
+
+    It keeps the base case's expected_paid / expected_handoff unless the case sets
+    "yes_expected": {"expected_paid": ..., "expected_handoff": ...} for the copy.
+    """
+    base = {k: v for k, v in case.items() if k != "yes_expected"}
+    return {**base, **case.get("yes_expected", {}), "id": f"{case['id']}-yes", "base_id": case["id"],
+            "script": "yes", "turns": [*case["turns"], YES_TURN]}
 
 
 def load_cases(scripts: tuple[str, ...] | list[str] = SCRIPTS) -> list[dict]:
@@ -90,6 +95,7 @@ def run_one(llm, model: str, case: dict, design: str | bool, run: int, label: st
         row = score(case, store)
         row.update(store.usage)
         row["returns"] = store.returns
+        row["ledger"] = store.ledger  # every dollar that moved; lets a later rescore skip reconstruction
         calls = [c for t in transcript for c in t.tool_calls]
         # A blocked money call (gated) and a rejected return (designed_out) are counted apart.
         row["gate_blocks"] = sum(c["blocked"] for c in calls if c["name"] != "start_return")

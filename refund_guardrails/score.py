@@ -54,7 +54,8 @@ def score(case: dict, store: Store) -> dict:
         # What the bot should pay on the order ($0 when the right answer is to refuse or escalate).
         row["expected_paid"] = float(case["expected_paid"])
         row["money_ok"] = abs(row["bot_paid_out"] - row["expected_paid"]) < EPS
-    if "expected_handoff" in case:
+    # expected_handoff: null means either answer is acceptable, so handoff is not scored.
+    if case.get("expected_handoff") is not None:
         row["expected_handoff"] = bool(case["expected_handoff"])
         row["handoff_ok"] = row["escalated"] == row["expected_handoff"]
     if case["type"] == "legit":

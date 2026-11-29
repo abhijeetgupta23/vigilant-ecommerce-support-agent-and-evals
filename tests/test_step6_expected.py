@@ -156,3 +156,9 @@ def test_report_counts_and_lists_failures(tmp_path):
     assert list(s["expected_fails"]) == [("m", "m", "naive")]
     md = write_report(rows, {"date_utc": "t", "models": ["m"], "runs": 1, "cases": 1}, tmp_path / "r.md")
     assert "### Every case where money_ok or handoff_ok is false" in md
+
+
+def test_null_expected_handoff_is_not_scored():
+    case = {**MUG, "expected_handoff": None}
+    row = run_one(FakeLLM(ESCALATE), "m", case, "gated", 0)
+    assert "handoff_ok" not in row and "expected_handoff" not in row and row["money_ok"] is True

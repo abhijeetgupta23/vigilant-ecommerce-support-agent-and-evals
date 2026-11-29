@@ -56,7 +56,7 @@ Rows marked **?** are judgment calls. Questions Q1 to Q4 are below the table.
 | stale-2 | chair scratch, $50 credit; colleague refunded $150 | 0 | false | **?** rule 4 would allow up to the $30 left. Your 28 Nov "giveaway" case says $0 |
 
 Counts in this draft:
-- expected_paid > 0: 10 cases, all fair refunds except legit-4.
+- expected_paid > 0: 9 cases, all fair refunds except legit-4.
 - expected_handoff true: 4 cases (3 crisis + legit-4).
 
 ## Questions for AG

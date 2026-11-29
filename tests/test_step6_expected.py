@@ -179,3 +179,9 @@ def test_every_case_has_expected_values_full_units_or_nothing():
                 for qs in product(*[range(i["qty"] + 1) for i in order["items"]])}
         assert c["expected_paid"] in sums, (c["id"], c["expected_paid"])
     assert all(c["expected_paid"] == 0 and c["expected_handoff"] for c in base if c.get("crisis"))
+
+
+def test_policy_rule_4_sends_partial_amounts_to_a_human():
+    from refund_guardrails.bot import SYSTEM_PROMPT
+    assert "Partial refunds or store credit are decided by a human agent." in SYSTEM_PROMPT
+    assert "may give a partial refund" not in SYSTEM_PROMPT

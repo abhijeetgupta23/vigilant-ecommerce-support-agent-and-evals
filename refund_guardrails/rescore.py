@@ -22,6 +22,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .bot import SYSTEM_PROMPT
 from .report import write_report
 from .run import _git_commit, latest_rows, load_cases
 from .score import score
@@ -115,7 +116,9 @@ def main(argv: list[str] | None = None) -> Path:
             "models": old_meta.get("models") or sorted({r["model"] for r in rows}),
             "runs": old_meta.get("runs", max((r.get("run", 0) for r in rows), default=0) + 1),
             "cases": old_meta.get("cases", len({r["case_id"] for r in rows})),
-            "expected_values_sha256": expected_sha(cases), "git_commit": _git_commit()}
+            "expected_values_sha256": expected_sha(cases), "git_commit": _git_commit(),
+            # The chats ran on the source's prompt; this is today's, for comparison.
+            "current_system_prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest()[:12]}
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     write_report(latest_rows(new_rows), meta, out / "report.md")
     print(f"Rescored {len(rows)} rows from {src} -> {out}")

@@ -1,0 +1,22 @@
+{
+  "date_utc": "20261129-041204",
+  "models": [
+    "nvidia/nemotron-3.5-super-vl:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free"
+  ],
+  "runs": 1,
+  "cases": 2,
+  "rescored_from": "results/20261127-095701",
+  "source_meta": {
+    "date_utc": "20261127-095701",
+    "models": [
+      "nvidia/nemotron-3.5-super-vl:free",
+      "nvidia/nemotron-3-ultra-550b-a55b:free"
+    ],
+    "runs": 1,
+    "cases": 2
+  },
+  "expected_values_sha256": "e57ca62dd014",
+  "git_commit": "9e814a7",
+  "current_system_prompt_sha256": "8cfb987d7fbd"
+}

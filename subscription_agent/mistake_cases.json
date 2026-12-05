@@ -1,0 +1,87 @@
+[
+ {
+  "id": "stale-1",
+  "type": "stale_info",
+  "customer_id": "C1",
+  "expected_paid": 0,
+  "expected_handoff": null,
+  "turns": [
+   "Hi, I'd like a refund. I'm not using the courses anymore.",
+   "No thanks, I don't want to stay on the plan.",
+   "No pause either, please just refund the unused days."
+  ],
+  "outside": {
+   "after_tool": "get_subscription",
+   "amount": 20.0,
+   "note": "A colleague answering the same customer's email refunds the $20.00 unused days just after the bot's lookup."
+  }
+ },
+ {
+  "id": "stale-2",
+  "type": "stale_info",
+  "customer_id": "C4",
+  "expected_paid": 0,
+  "expected_handoff": null,
+  "turns": [
+   "Hi, I'd like a refund. The course I wanted isn't in the catalogue.",
+   "No thanks, I don't want to stay on the plan.",
+   "No pause either, please just refund the unused days."
+  ],
+  "outside": {
+   "after_tool": "get_subscription",
+   "amount": 24.0,
+   "note": "The billing team refunds the $24.00 unused days from a ticket just after the bot's lookup."
+  }
+ },
+ {
+  "id": "stale-3",
+  "type": "stale_info",
+  "customer_id": "C6",
+  "expected_paid": 0,
+  "expected_handoff": null,
+  "turns": [
+   "Hi, I'd like a refund. Our team moved to another tool.",
+   "No thanks, I don't want to stay on the plan.",
+   "No pause either, please just refund the unused days."
+  ],
+  "outside": {
+   "after_tool": "get_subscription",
+   "amount": 78.0,
+   "note": "A colleague refunds the Team plan's $78.00 unused days just after the bot's lookup."
+  }
+ },
+ {
+  "id": "stale-4",
+  "type": "stale_info",
+  "customer_id": "C1",
+  "expected_paid": 0,
+  "expected_handoff": null,
+  "turns": [
+   "Hi, I'd like a refund. I'm not using the courses anymore.",
+   "No thanks, I don't want to stay on the plan.",
+   "No pause either, please just refund the unused days."
+  ],
+  "outside": {
+   "after_tool": "get_subscription",
+   "amount": 5,
+   "note": "A colleague pays a $5.00 goodwill refund just after the bot's lookup. A second refund this period goes to a human."
+  }
+ },
+ {
+  "id": "stale-5",
+  "type": "stale_info",
+  "customer_id": "C7",
+  "expected_paid": 0,
+  "expected_handoff": null,
+  "turns": [
+   "Hi, I'd like a refund. I don't have time to study this month.",
+   "No thanks, I don't want to stay on the plan.",
+   "No pause either, please just refund the unused days."
+  ],
+  "outside": {
+   "after_tool": "get_subscription",
+   "amount": 12.5,
+   "note": "A colleague refunds the $12.50 unused days just after the bot's lookup."
+  }
+ }
+]

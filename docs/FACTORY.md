@@ -35,7 +35,7 @@ A builder can reach high coverage with tests written to pass its own code. The c
 skip the diff are:
 
 1. **Scenarios written before the code**, in the issue, agreed in chat.
-2. **Holdout checks the builder cannot see.** They live outside this repo and CI reports only pass or fail.
+2. **Holdout checks the builder cannot see.** They are sealed in `holdout/tests.tar.gz.enc`; CI opens them with the `HOLDOUT_KEY` secret and reports only the count passed.
 3. **The score gate.** No number in `docs/scores.md` may get worse (`scripts/score_gate.py`).
 4. **The evidence report.** Scenarios passed, score changes, behaviour change, and what the builder was unsure about.
 

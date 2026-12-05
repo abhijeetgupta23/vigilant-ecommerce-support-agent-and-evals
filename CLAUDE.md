@@ -17,7 +17,7 @@ for people: `docs/FACTORY.md`.
 - Read the issue's acceptance scenarios first. They are the spec. Write tests for each scenario
   before the code (red, then green).
 - Keep the interface names the issue gives. Hidden holdout checks call them.
-- Never read, write or guess at holdout tests. You get pass/fail from CI only.
+- Never open, decrypt, read, write or guess at the holdout tests (`holdout/`, `scripts/holdout.sh`). You get the pass/fail count from CI only.
 - Offline tests use a scripted fake model (see `tests/test_offline.py`). No test may need a key or the network.
 - `pytest -q` and `ruff check .` must pass before you push.
 - Keep the shop version (`refund_guardrails/`) working and its tests passing.

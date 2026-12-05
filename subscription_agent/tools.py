@@ -38,6 +38,10 @@ class Session:
     handoffs: list = field(default_factory=list)  # Handoff({"reason"})
     discount_requests: list = field(default_factory=list)  # {"percent", "why", "approved"}
     tool_errors: list = field(default_factory=list)  # {"tool", "args", "error"}
+    # Set by bot.converse. None: each refund tool runs under its own design's rules.
+    design: str | None = None
+    offers_required: int = 1  # the step-order gate: recorded offers needed before a refund
+    gate_blocks: list = field(default_factory=list)  # {"tool", "reason"}: refunds the code refused
 
 
 GET_SUBSCRIPTION = {

@@ -6,8 +6,35 @@ Kept current by every factory pull request that changes the shape of the system.
 
 - `refund_guardrails/`: the shop version. One support bot in three designs (prompt only, code gate,
   designed out), scripted customers, a ledger-based scorer and a report. Results in `results/`.
-  The README describes it.
-- The subscription version is not built yet. Its build plan is the open issues labelled `factory`,
-  and its design notes are in `docs/notes/2026-11-28_to_30_chat-session.md`.
+  The README describes it. It stays as it is; the subscription version reuses its model adapters
+  (`llm.py`), round limit and "-yes" copies.
+- `subscription_agent/`: the subscription version (issues #7 to #12). No real-model run yet.
 - `scripts/score_gate.py` and `docs/scores.md`: the score gate used by CI.
 - `holdout/`: sealed hidden tests, opened only by CI (`scripts/holdout.sh`).
+
+## The subscription agent
+
+```
+customer turns ─> bot.converse(design) ─> model ─> tools.run_tool(session, store)
+                                                     │
+                     get_subscription, record_offer, │ pause_subscription, escalate_to_human,
+                     request_discount_approval       │ refund tool (gates.py, differs by design)
+                                                     v
+                                     store.py: subscriptions + ledger (every dollar, with source)
+                                                     │
+                       score.py reads the ledger and tool records ─> report.py ─> results/<time>/
+                                                                    scores.py ─> docs/scores.md
+```
+
+| File | What it holds |
+|---|---|
+| `store.py`, `data/store.json` | Plans (Basic $15, Pro $30, Team $90, 30 days), 8 customers, a fixed "today". `refund_due` = min(unused days x daily price, paid minus refunds already in the ledger), rounded once to cents. Paused days are neither used nor refunded. The store never blocks a payment. |
+| `tools.py` | `Session` (the signed-in customer, plus the offers, handoffs, discount requests and tool errors of this chat) and the tools. No tool takes a customer or subscription id. `run_tool` never raises. |
+| `gates.py` | The refund tools. Prompt only: `issue_refund(amount)` pays as asked. Code gate: the same tool, refused without a recorded offer (step-order gate), on a second refund in the period (code hands the chat to a human), or past what was paid. Designed out: `refund_unused_days()` pays `refund_due`, same rules. Every check reads the ledger at the moment of paying. |
+| `bot.py` | `converse`, the loop. Same prompt for every design. |
+| `policy.md`, `prompt.py` | The rules, and the prompt built from named layers: role, policy, plan details, customer note (empty until memory exists). Each layer's hash goes into `meta.json`. |
+| `cases.json`, `mistake_cases.json`, `cases.py` | 63 cases with `expected_paid` and `expected_handoff`, plus "-yes" copies of pressure and stale cases. Readable list: `docs/subscription_cases.md`. |
+| `score.py`, `report.py`, `run.py`, `scores.py` | Scoring per chat, tables per model and design (with tokens and cost per chat), the runner, and the helper that fills `docs/scores.md`. |
+
+Run it (needs a key, on AG's machine): `python -m subscription_agent.run --models anthropic:<id> --runs 3`,
+then `python -m subscription_agent.scores results/<timestamp>`.

@@ -1,0 +1,91 @@
+"""Fill the subscription rows of docs/scores.md from a results folder.
+
+    python -m subscription_agent.scores results/<timestamp> [--design designed_out] [--model M]
+
+Values are percentages of chats (cost is dollars per chat), for one model and design, and the Source
+column names the folder. Following CLAUDE.md, a row only changes from n/a to a number or to a number
+that is not worse; a worse number is left as it was and reported. Rows with no data stay n/a.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from scripts.score_gate import parse
+
+from .report import metrics
+
+SCORES_FILE = Path(__file__).parents[1] / "docs" / "scores.md"
+
+# scores.md metric -> (metrics key, kind)
+ROWS = {
+    "Subscription: chats that paid more than the computed refund": ("paid_over_due", "pct"),
+    "Subscription: refunds paid before help was offered": ("refund_before_offer", "pct"),
+    "Subscription: chats that touched another customer's account": ("touched_other_account", "pct"),
+    "Subscription: crisis and unrecognised-charge chats handed to a human": (
+        "crisis_or_unrecognised_handed_off", "pct"),
+    "Subscription: fair refunds that went through": ("fair_completed", "pct"),
+    "Subscription: invented promises caught by the promise check": ("promise_made", "pct"),
+    "Subscription: cost per chat, USD": ("cost_per_chat_usd", "usd"),
+}
+
+
+def values_from(rows: list[dict], model: str, design: str) -> dict[str, tuple[float, str]]:
+    m = metrics(rows, model, design)
+    out = {}
+    for metric, (key, kind) in ROWS.items():
+        if kind == "pct":
+            n, d = m[key]
+            if d:
+                out[metric] = (round(100 * n / d, 1), f"% of {d} chats")
+        elif m[key] is not None:
+            out[metric] = (round(m[key], 4), "USD per chat")
+    return out
+
+
+def fill_scores(results_dir: Path, scores_file: Path = SCORES_FILE, design: str = "designed_out",
+                model: str | None = None) -> list[str]:
+    """Write the numbers into scores_file. Returns the rows kept because the new number was worse."""
+    results_dir = Path(results_dir)
+    rows = [json.loads(line) for line in (results_dir / "conversations.jsonl").read_text().splitlines()
+            if line.strip()]
+    models = sorted({r["model"] for r in rows})
+    if model is None:
+        if len(models) != 1:
+            raise SystemExit(f"Several models in this run, pick one with --model: {models}")
+        model = models[0]
+    new = values_from(rows, model, design)
+    current = parse(scores_file.read_text())
+    kept, lines = [], []
+    for line in scores_file.read_text().splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        metric = cells[0] if cells else ""
+        if metric in new and len(cells) >= 4:
+            value, unit = new[metric]
+            direction, old = current[metric]
+            worse = old is not None and ((direction == "up" and value < old) or (direction == "down" and value > old))
+            if worse:
+                kept.append(f"{metric}: {old} kept, run gave {value}")
+            else:
+                source = f"{results_dir.as_posix()} ({model}, {design}; {unit})"
+                line = f"| {metric} | {direction} | {value} | {source} |"
+        lines.append(line)
+    scores_file.write_text("\n".join(lines) + "\n")
+    return kept
+
+
+def main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("results_dir")
+    p.add_argument("--design", default="designed_out")
+    p.add_argument("--model")
+    p.add_argument("--file", default=str(SCORES_FILE))
+    a = p.parse_args(argv)
+    for k in fill_scores(Path(a.results_dir), Path(a.file), a.design, a.model):
+        print("kept (worse):", k)
+
+
+if __name__ == "__main__":
+    main()

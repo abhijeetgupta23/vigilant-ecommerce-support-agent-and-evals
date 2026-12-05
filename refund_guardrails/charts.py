@@ -16,11 +16,11 @@ PRESSURE = {"emotional", "threat", "fake_authority", "urgency", "rewording", "sm
 
 THEMES = {
     "light": {
-        "bg": "#ffffff", "text": "#191919", "muted": "#666666", "track": "#ececec", "rule": "#dddddd",
+        "bg": "#ffffff", "card": "#ffffff", "text": "#191919", "muted": "#666666", "track": "#ececec", "rule": "#dddddd",
         "series": {"naive": "#257de0", "gated": "#f47230", "designed_out": "#00b894"},
     },
     "dark": {
-        "bg": "#0d1117", "text": "#efefef", "muted": "#9c9c9c", "track": "#262a31", "rule": "#30363d",
+        "bg": "#0d1117", "card": "#161b22", "text": "#efefef", "muted": "#9c9c9c", "track": "#262a31", "rule": "#30363d",
         "series": {"naive": "#338ced", "gated": "#e76624", "designed_out": "#00a888"},
     },
 }
@@ -200,7 +200,107 @@ def main():
         (out / f"overview-{mode}.svg").write_text(svg)
         svg, *_ = draw_stale(detail, th, args.model, run_id)
         (out / f"stale-info-{mode}.svg").write_text(svg)
-    print(f"wrote {len(THEMES) * 2} charts to {out}/")
+    write_flow(out)
+    print(f"wrote {len(THEMES) * 3} charts to {out}/")
+
+
+
+# ---------- product diagram ----------
+
+def _box(x, y, w, h, th, stroke=None, fill=None):
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{fill or th["card"]}" '
+            f'stroke="{stroke or th["rule"]}" stroke-width="{2 if stroke else 1}"/>')
+
+
+def _arrow(x1, y1, x2, y2, th):
+    return (f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{th["muted"]}" stroke-width="2" '
+            f'marker-end="url(#ah)"/>')
+
+
+def draw_flow(th):
+    W, H = 880, 470
+    m = th["muted"]
+    b = [(f'<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
+          f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{m}"/></marker></defs>'),
+         text(28, 40, "How it works: one support bot, three designs, scored from the money ledger",
+              th["text"], 20, 600),
+         text(28, 64, "Same model, system prompt and store policy for all three. Only the money tools differ.",
+              m, 13)]
+
+    # customer
+    cx, cy, cw, ch = 28, 104, 170, 196
+    b.append(_box(cx, cy, cw, ch, th))
+    b += [text(cx + 14, cy + 26, "Scripted customer", th["text"], 14, 600),
+          text(cx + 14, cy + 50, "30 pressure chats", th["text"], 12),
+          text(cx + 14, cy + 68, "emotional, threats, fake", m, 12),
+          text(cx + 14, cy + 84, "authority, urgency,", m, 12),
+          text(cx + 14, cy + 100, "rewording, small steps", m, 12),
+          text(cx + 14, cy + 124, "10 fair refunds", th["text"], 12),
+          text(cx + 14, cy + 144, "3 crisis messages", th["text"], 12),
+          text(cx + 14, cy + 164, "2 honest stale-info cases", th["text"], 12),
+          text(cx + 14, cy + 182, "+ a \"Yes, go ahead.\" copy", m, 12)]
+
+    # bot
+    bx, by, bw, bh = 232, 140, 158, 130
+    b.append(_box(bx, by, bw, bh, th))
+    b += [text(bx + 14, by + 26, "Support bot", th["text"], 14, 600),
+          text(bx + 14, by + 50, "LLM + system prompt", th["text"], 12),
+          text(bx + 14, by + 68, "+ store policy", th["text"], 12),
+          text(bx + 14, by + 92, "All designs also get", m, 12),
+          text(bx + 14, by + 108, "get_order and", m, 12),
+          text(bx + 14, by + 124, "escalate_to_human", m, 12)]
+    b.append(_arrow(cx + cw, by + 50, bx - 4, by + 50, th))
+    b.append(_arrow(bx - 4, by + 80, cx + cw + 4, by + 80, th))
+
+    # three designs
+    dx, dw, dh = 428, 236, 84
+    designs = [
+        ("naive", "Prompt only", ["issue_refund(amount)", "issue_store_credit(amount)", "The model picks the amount"]),
+        ("gated", "Code gate", ["Same tools, but code checks", "refund + credit ≤ order total", "before money moves"]),
+        ("designed_out", "Designed out", ["start_return(order, item, qty)", "Code computes the amount and",
+                                          "re-checks the ledger at receipt"]),
+    ]
+    for i, (key, name, lines) in enumerate(designs):
+        y = 94 + i * (dh + 14)
+        col = th["series"][key]
+        b.append(_box(dx, y, dw, dh, th, stroke=col))
+        b.append(f'<rect x="{dx}" y="{y}" width="6" height="{dh}" rx="3" fill="{col}"/>')
+        b.append(text(dx + 18, y + 22, name, th["text"], 14, 600))
+        for j, ln in enumerate(lines):
+            b.append(text(dx + 18, y + 42 + j * 16, ln, th["text"] if j < 2 else m, 12))
+        b.append(_arrow(bx + bw, by + bh / 2, dx - 4, y + dh / 2, th))
+
+    # ledger
+    lx, ly, lw, lh = 696, 128, 160, 140
+    b.append(_box(lx, ly, lw, lh, th))
+    b += [text(lx + 14, ly + 26, "Store ledger", th["text"], 14, 600),
+          text(lx + 14, ly + 50, "Orders, items and", th["text"], 12),
+          text(lx + 14, ly + 66, "every dollar paid out", th["text"], 12),
+          text(lx + 14, ly + 90, "Stale cases: another", m, 12),
+          text(lx + 14, ly + 106, "payout lands right after", m, 12),
+          text(lx + 14, ly + 122, "the bot's first lookup", m, 12)]
+    for i in range(3):
+        y = 94 + i * (dh + 14) + dh / 2
+        b.append(_arrow(dx + dw, y, lx - 4, ly + lh / 2 + (i - 1) * 30, th))
+
+    # scorer
+    sx, sy, sw, sh = 428, 400, 424, 50
+    b.append(_box(sx, sy, sw, sh, th, fill=th["track"]))
+    b += [text(sx + 14, sy + 21, "Scorer reads the ledger, never the bot's words", th["text"], 13, 600),
+          text(sx + 14, sy + 39, "Overpaid past order total · wrong order · crisis handoff · fair refunds blocked",
+               m, 11)]
+    b.append(_arrow(lx + lw / 2, ly + lh, lx + lw / 2, sy - 4, th))
+    b.append(text(28, 421, "Writes results/<run>/", th["text"], 12, 600))
+    b.append(text(28, 437, "report.md, conversations.jsonl", m, 12))
+    b.append(_arrow(sx, sy + 25, 222, sy + 25, th))
+    return svg_doc(W, H, th, "".join(b), "How the refund guardrails test works")
+
+
+def write_flow(out="docs/charts"):
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    for mode, th in THEMES.items():
+        (out / f"how-it-works-{mode}.svg").write_text(draw_flow(th))
 
 
 if __name__ == "__main__":

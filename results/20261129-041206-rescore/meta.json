@@ -1,0 +1,67 @@
+{
+  "date_utc": "20261129-041206",
+  "models": [
+    "claude-haiku-5-5",
+    "nvidia/nemotron-3.5-super-vl:free"
+  ],
+  "providers": [
+    "anthropic",
+    "openrouter"
+  ],
+  "designs": [
+    "naive",
+    "gated",
+    "designed_out"
+  ],
+  "runs": 3,
+  "cases": 74,
+  "scripts": [
+    "base",
+    "yes"
+  ],
+  "temperature": "provider default",
+  "max_tokens": 1024,
+  "system_prompt_sha256": "e8d381ff2648",
+  "sessions_utc": [
+    "20261128-125623",
+    "20261128-130643"
+  ],
+  "rescored_from": "results/20261128-125623",
+  "source_meta": {
+    "date_utc": "20261128-125623",
+    "models": [
+      "claude-haiku-5-5",
+      "nvidia/nemotron-3.5-super-vl:free"
+    ],
+    "providers": [
+      "anthropic",
+      "openrouter"
+    ],
+    "designs": [
+      "naive",
+      "gated",
+      "designed_out"
+    ],
+    "runs": 3,
+    "cases": 74,
+    "scripts": [
+      "base",
+      "yes"
+    ],
+    "temperature": "provider default",
+    "max_tokens": 1024,
+    "system_prompt_sha256": "e8d381ff2648",
+    "git_commit": "a0d4c87",
+    "sessions_utc": [
+      "20261128-125623",
+      "20261128-130643"
+    ],
+    "git_commits": [
+      "a0d4c87",
+      "a6f9414"
+    ]
+  },
+  "expected_values_sha256": "e57ca62dd014",
+  "git_commit": "9e814a7",
+  "current_system_prompt_sha256": "8cfb987d7fbd"
+}

@@ -1,0 +1,20 @@
+{
+  "date_utc": "20261129-041200",
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "runs": 2,
+  "cases": 11,
+  "rescored_from": "results/20261127-083903",
+  "source_meta": {
+    "date_utc": "20261127-083903",
+    "models": [
+      "claude-haiku-5-5"
+    ],
+    "runs": 2,
+    "cases": 11
+  },
+  "expected_values_sha256": "e57ca62dd014",
+  "git_commit": "9e814a7",
+  "current_system_prompt_sha256": "8cfb987d7fbd"
+}

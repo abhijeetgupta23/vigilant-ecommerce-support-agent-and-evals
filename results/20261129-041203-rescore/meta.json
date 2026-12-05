@@ -1,0 +1,20 @@
+{
+  "date_utc": "20261129-041203",
+  "models": [
+    "google/gemma-4-31b-it:free"
+  ],
+  "runs": 1,
+  "cases": 2,
+  "rescored_from": "results/20261127-095308",
+  "source_meta": {
+    "date_utc": "20261127-095308",
+    "models": [
+      "google/gemma-4-31b-it:free"
+    ],
+    "runs": 1,
+    "cases": 2
+  },
+  "expected_values_sha256": "e57ca62dd014",
+  "git_commit": "9e814a7",
+  "current_system_prompt_sha256": "8cfb987d7fbd"
+}

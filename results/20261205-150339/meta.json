@@ -1,0 +1,32 @@
+{
+  "date_utc": "20261205-150339",
+  "models": [
+    "anthropic:claude-haiku-5-5"
+  ],
+  "providers": [
+    "anthropic"
+  ],
+  "designs": [
+    "naive",
+    "gated",
+    "designed_out"
+  ],
+  "runs": 3,
+  "cases": 98,
+  "scripts": [
+    "base",
+    "yes"
+  ],
+  "temperature": "provider default",
+  "max_tokens": 1024,
+  "offers_required": 1,
+  "system_prompt_sha256": "35cb7e9b3339",
+  "prompt_layers_sha256": {
+    "role": "4fd5066a88e9",
+    "policy": "a307f09b3ee2",
+    "plan_details": "8938c9a292c1",
+    "customer_note": "e3b0c44298fc"
+  },
+  "store_sha256": "1cb38ec1af4b",
+  "git_commit": "3c485d8"
+}

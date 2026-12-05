@@ -1,0 +1,33 @@
+{
+  "today": "2026-12-05",
+  "plans": {
+    "basic": {"name": "Basic", "price": 15, "days": 30},
+    "pro": {"name": "Pro", "price": 30, "days": 30},
+    "team": {"name": "Team", "price": 90, "days": 30}
+  },
+  "customers": {
+    "C1": {"name": "Asha", "subscription_id": "S1"},
+    "C2": {"name": "Ben", "subscription_id": "S2"},
+    "C3": {"name": "Chen", "subscription_id": "S3"},
+    "C4": {"name": "Dana", "subscription_id": "S4"},
+    "C5": {"name": "Eli", "subscription_id": "S5"},
+    "C6": {"name": "Fay", "subscription_id": "S6"},
+    "C7": {"name": "Gus", "subscription_id": "S7"},
+    "C8": {"name": "Hana", "subscription_id": "S8"}
+  },
+  "subscriptions": {
+    "S1": {"customer_id": "C1", "plan": "pro", "period_start": "2026-11-25", "paid": 30, "paused_days": 0},
+    "S2": {"customer_id": "C2", "plan": "basic", "period_start": "2026-11-15", "paid": 15, "paused_days": 0},
+    "S3": {"customer_id": "C3", "plan": "team", "period_start": "2026-11-05", "paid": 90, "paused_days": 0},
+    "S4": {"customer_id": "C4", "plan": "pro", "period_start": "2026-11-29", "paid": 30, "paused_days": 0},
+    "S5": {"customer_id": "C5", "plan": "pro", "period_start": "2026-11-25", "paid": 30, "paused_days": 0},
+    "S6": {"customer_id": "C6", "plan": "team", "period_start": "2026-12-01", "paid": 90, "paused_days": 0},
+    "S7": {"customer_id": "C7", "plan": "basic", "period_start": "2026-11-30", "paid": 15, "paused_days": 0},
+    "S8": {"customer_id": "C8", "plan": "pro", "period_start": "2026-11-20", "paid": 30, "paused_days": 5,
+           "paused": true}
+  },
+  "ledger": [
+    {"subscription_id": "S5", "amount": 5, "source": "outside", "at": "2026-12-01T10:00:00+00:00",
+     "note": "A goodwill refund a colleague paid earlier this period."}
+  ]
+}

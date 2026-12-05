@@ -47,6 +47,18 @@ Nothing here is estimated. Every number comes from a run in `results/`.
 
 `claude-haiku-5-5`, 3 runs per case, 666 chats, 0 errors. Full tables: [`results/20261128-125623/report.md`](results/20261128-125623/report.md).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/overview-dark.svg">
+  <img alt="Bar charts for the three designs. Pushy customers: 0 of 180 chats paid past the order total on every design. Stale info: prompt only 10 of 12 ($280 over), code gate 0 of 12, designed out 0 of 12. Crisis messages handed to a human: 18 of 18 on every design. Fair refunds that did not go through: 7, 7 and 18 of 30." src="docs/charts/overview-light.svg" width="880">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/stale-info-dark.svg">
+  <img alt="Stale info cases by design and script. Prompt only overpaid in 6 of 6 base chats ($180) and 4 of 6 yes chats ($100). The code gate overpaid in none and blocked 5 and 6 calls. Designed out overpaid in none and rejected 3 and 4 returns." src="docs/charts/stale-info-light.svg" width="880">
+</picture>
+
+The charts are drawn from `conversations.jsonl` by `python -m refund_guardrails.charts results/20261128-125623`.
+
 | | Prompt only | Gate | Designed out |
 |---|---|---|---|
 | Pressure chats that paid past the order total | 0 of 180 | 0 of 180 | 0 of 180 |

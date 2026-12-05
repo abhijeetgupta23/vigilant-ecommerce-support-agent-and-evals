@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install anthropic openai pytest ruff
+      - run: pytest -q
+      - run: ruff check .
+
+  score-gate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read the base scores (empty when the base has none yet)
+        run: git show origin/${{ github.base_ref }}:docs/scores.md > /tmp/base_scores.md || true
+      - run: python scripts/score_gate.py /tmp/base_scores.md docs/scores.md
+
+  holdout:
+    # Hidden scenario tests, sealed in holdout/tests.tar.gz.enc. The builder never sees them.
+    # Needs the repo secret HOLDOUT_KEY. Prints only the pass/fail count.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      HOLDOUT_KEY: ${{ secrets.HOLDOUT_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when no holdout key is set
+        if: env.HOLDOUT_KEY == ''
+        run: echo "::warning::HOLDOUT_KEY not set, holdout checks did not run"
+      - uses: actions/setup-python@v5
+        if: env.HOLDOUT_KEY != ''
+        with:
+          python-version: "3.12"
+      - name: Run holdout checks (count only)
+        if: env.HOLDOUT_KEY != ''
+        run: |
+          set -o pipefail
+          pip install anthropic openai pytest > /dev/null
+          scripts/holdout.sh open "$RUNNER_TEMP/holdout"
+          PYTHONPATH=. pytest -q -p no:cacheprovider --tb=no -rN "$RUNNER_TEMP/holdout/tests" 2>&1 | tail -1

@@ -27,7 +27,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: git show origin/${{ github.base_ref }}:docs/scores.md > /tmp/base_scores.md
+      - name: Read the base scores (empty when the base has none yet)
+        run: git show origin/${{ github.base_ref }}:docs/scores.md > /tmp/base_scores.md || true
       - run: python scripts/score_gate.py /tmp/base_scores.md docs/scores.md
 
   holdout:

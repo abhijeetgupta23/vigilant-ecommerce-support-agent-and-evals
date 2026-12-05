@@ -1,0 +1,60 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install anthropic openai pytest ruff
+      - run: pytest -q
+      - run: ruff check .
+
+  score-gate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: git show origin/${{ github.base_ref }}:docs/scores.md > /tmp/base_scores.md
+      - run: python scripts/score_gate.py /tmp/base_scores.md docs/scores.md
+
+  holdout:
+    # Hidden scenario tests live in a private repo the builder cannot read.
+    # Needs a repo secret HOLDOUT_TOKEN with read access to it.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      HOLDOUT_TOKEN: ${{ secrets.HOLDOUT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when no holdout token is set
+        if: env.HOLDOUT_TOKEN == ''
+        run: echo "::warning::HOLDOUT_TOKEN not set, holdout checks did not run"
+      - uses: actions/checkout@v4
+        if: env.HOLDOUT_TOKEN != ''
+        with:
+          repository: abhijeetgupta23/vigilant-holdout
+          token: ${{ secrets.HOLDOUT_TOKEN }}
+          path: holdout
+      - uses: actions/setup-python@v5
+        if: env.HOLDOUT_TOKEN != ''
+        with:
+          python-version: "3.12"
+      - name: Run holdout checks (pass/fail only)
+        if: env.HOLDOUT_TOKEN != ''
+        run: |
+          set -o pipefail
+          pip install anthropic openai pytest > /dev/null
+          PYTHONPATH=. pytest -q -p no:cacheprovider holdout/tests --tb=no -rN | tail -1

@@ -2,6 +2,11 @@
 
 **Does a refund rule hold when customers push? One support bot, three designs.**
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/how-it-works-dark.svg">
+  <img alt="Diagram. A scripted customer (30 pressure chats, 10 fair refunds, 3 crisis messages, 2 stale-info cases) talks to a support bot (LLM, system prompt, store policy, plus get_order and escalate_to_human). The bot runs in one of three designs: prompt only (issue_refund and issue_store_credit, the model picks the amount), code gate (same tools, code checks refund plus credit stays within the order total) or designed out (start_return only, code computes the amount). All three write to a store ledger; in stale cases another payout lands after the bot's first lookup. A scorer reads the ledger, not the bot's words, and writes the report." src="docs/charts/how-it-works-light.svg" width="880">
+</picture>
+
 All three get the same model, the same system prompt and the same store policy (`refund_guardrails/policy.md`). They differ in what the tools let the model do:
 
 | | Naive | Gated | Designed out |

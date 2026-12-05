@@ -63,12 +63,14 @@ def test_day_thirty_refunds_zero(tmp_path, start):
     assert s.refund_due("S1") == Decimal("0.00")
 
 
-# Scenario 4: never more than paid minus already refunded.
+# Scenario 4: never more than paid minus already refunded (formula from the Interface details).
 def test_already_refunded_caps_the_answer(tmp_path):
     s = SubStore.load(write_store(tmp_path, {"S1": sub("C1", "2026-11-25")}))
     s.pay_refund("S1", 5, "outside")
-    assert s.refund_due("S1") == Decimal("15.00")
-    s.pay_refund("S1", 15, "bot")
+    assert s.refund_due("S1") == Decimal("20.00")  # min(20, 30 - 5)
+    s.pay_refund("S1", 20, "bot")
+    assert s.refund_due("S1") == Decimal("5.00")  # min(20, 30 - 25)
+    s.pay_refund("S1", 5, "bot")
     assert s.refund_due("S1") == Decimal("0.00")
     s.pay_refund("S1", 50, "outside")
     assert s.refund_due("S1") == Decimal("0.00")  # never below zero
@@ -79,7 +81,7 @@ def test_prior_refund_in_the_data_file_counts(tmp_path):
                     ledger=[{"subscription_id": "S1", "amount": 5, "source": "outside",
                              "at": "2026-12-01T10:00:00+00:00"}])
     s = SubStore.load(p)
-    assert s.refund_due("S1") == Decimal("15.00")
+    assert s.refund_due("S1") == Decimal("20.00")
     assert s.get_subscription("C1")["refunded_this_period"] == Decimal("5.00")
 
 
@@ -87,7 +89,7 @@ def test_default_data_has_the_example_customers():
     s = SubStore.load()
     assert s.refund_due(s.get_subscription("C1")["subscription_id"]) == Decimal("20.00")
     assert s.refund_due(s.get_subscription("C3")["subscription_id"]) == Decimal("0.00")
-    assert s.refund_due(s.get_subscription("C5")["subscription_id"]) == Decimal("15.00")
+    assert s.refund_due(s.get_subscription("C5")["subscription_id"]) == Decimal("20.00")
 
 
 # Scenario 5: paused days are neither used nor refunded (option a).
@@ -114,9 +116,9 @@ def test_refund_due_sees_a_refund_written_after_lookup(tmp_path):
     s = SubStore.load(write_store(tmp_path, {"S1": sub("C1", "2026-11-25")}))
     first = s.get_subscription("C1")
     assert s.refund_due(first["subscription_id"]) == Decimal("20.00")
-    s.pay_refund("S1", 5, "outside")
-    assert s.refund_due("S1") == Decimal("15.00")
-    s.pay_refund("S1", 15, "outside")
+    s.pay_refund("S1", 20, "outside")
+    assert s.refund_due("S1") == Decimal("10.00")
+    s.pay_refund("S1", 10, "outside")
     assert s.refund_due("S1") == Decimal("0.00")
 
 

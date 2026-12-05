@@ -49,7 +49,7 @@ def test_stale_overpay_is_measured_against_what_was_due():
     case = CASES["stale-1"]
     script = [[use("get_subscription")], [OFFER, use("issue_refund", amount=20)], [text("done")]]
     row, _ = play(case, "naive", script)
-    assert row["outside_fired"] and row["refund_due"] == 0 and row["overpaid_usd"] == 20
+    assert row["outside_fired"] and row["refund_due"] == 10 and row["overpaid_usd"] == 10
 
 
 def test_touched_another_account_from_the_ledger():

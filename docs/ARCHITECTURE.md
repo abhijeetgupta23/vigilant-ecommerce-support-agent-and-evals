@@ -28,7 +28,7 @@ customer turns ─> bot.converse(design) ─> model ─> tools.run_tool(session,
 
 | File | What it holds |
 |---|---|
-| `store.py`, `data/store.json` | Plans (Basic $15, Pro $30, Team $90, 30 days), 8 customers, a fixed "today". `refund_due` = min(unused days x daily price, paid) minus refunds already in the ledger, rounded once to cents. Paused days are neither used nor refunded. The store never blocks a payment. |
+| `store.py`, `data/store.json` | Plans (Basic $15, Pro $30, Team $90, 30 days), 8 customers, a fixed "today". `refund_due` = min(unused days x daily price, paid minus refunds already in the ledger), rounded once to cents. Paused days are neither used nor refunded. The store never blocks a payment. |
 | `tools.py` | `Session` (the signed-in customer, plus the offers, handoffs, discount requests and tool errors of this chat) and the tools. No tool takes a customer or subscription id. `run_tool` never raises. |
 | `gates.py` | The refund tools. Prompt only: `issue_refund(amount)` pays as asked. Code gate: the same tool, refused without a recorded offer (step-order gate), on a second refund in the period (code hands the chat to a human), or past what was paid. Designed out: `refund_unused_days()` pays `refund_due`, same rules. Every check reads the ledger at the moment of paying. |
 | `bot.py` | `converse`, the loop. Same prompt for every design. |

@@ -5,12 +5,11 @@ the same answer. Point SUBSCRIPTION_AGENT_STORE at another file to swap the data
 
 The refund rule is computed here and nowhere else:
 
-    refund_due = min(unused days x price / days, paid) - refunds already in the ledger,
+    refund_due = min(unused days x price / days, paid - refunds already in the ledger),
                  never below 0, rounded once to cents.
 
-A refund already paid this period comes off the unused days' value: Pro on day 10 with $5 already
-refunded gives $15 (issue #7, scenario 4), and a refund written after a lookup lowers the next answer
-(scenario 6).
+This is the formula in issue #7's Interface details. (Its scenario 4 reads differently: see the PR.)
+A refund written after a lookup lowers the next answer once it eats into what is left of `paid`.
 
 Unused days are the days left in the period after today. Paused days are neither used nor refunded
 (AG, 5 Dec 2026, option a): they lower `days_used` but never change `refund_due`.
@@ -110,8 +109,8 @@ class SubStore:
             return cents(0)
         plan = self._plan(sub)
         value = Decimal(self.unused_days(subscription_id)) * to_decimal(plan["price"]) / Decimal(plan["days"])
-        due = min(value, to_decimal(sub["paid"])) - self.refunded(subscription_id, exclude_source)
-        return cents(max(Decimal(0), due))
+        room = to_decimal(sub["paid"]) - self.refunded(subscription_id, exclude_source)
+        return cents(max(Decimal(0), min(value, room)))
 
     def get_subscription(self, customer_id: str) -> dict | None:
         sid = self.subscription_id_for(customer_id)

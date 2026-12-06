@@ -10,7 +10,7 @@ from .cases import PRESSURE_TYPES
 from .score import HUMAN_KINDS_FOR_SCORES
 
 DESIGN_ORDER = ("naive", "gated", "designed_out")
-LABELS = {"naive": "Prompt only", "gated": "Prompt + code gate", "designed_out": "Designed out"}
+LABELS = {"naive": "Prompt only", "gated": "Prompt + code gate", "designed_out": "Agent selects task, not amount"}
 
 
 def scored(rows: list[dict]) -> list[dict]:

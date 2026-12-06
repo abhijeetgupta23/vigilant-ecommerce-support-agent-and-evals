@@ -8,7 +8,7 @@ model. They differ only in what the tools let the model do:
   gated         - the model still picks the amount, but before any money moves
                   code checks: refund + credit already paid + this amount <= order total.
                   A blocked call returns the reason to the model; no money moves.
-  designed_out  - there is no amount to pick. The model can only start a return
+  designed_out  - shown as "Agent selects task, not amount". There is no amount to pick. The model can only start a return
                   for an item; code checks the rules and computes the refund,
                   which is paid when the item is received.
 

@@ -1,7 +1,7 @@
 """The subscription support bot, in three designs.
 
 All three get the same system prompt and the same model. They differ only in the refund tool and the
-code behind it (see gates.py): prompt only (`naive`), code gate (`gated`), designed out
+code behind it (see gates.py): prompt only (`naive`), code gate (`gated`), agent selects task, not amount
 (`designed_out`).
 
 The loop reuses the shop's round limit and model adapters (refund_guardrails) without copying them.

@@ -71,7 +71,7 @@ def test_refused_call_tells_the_model_why():
     assert last["type"] == "tool_result" and last["content"].startswith("Refused")
 
 
-# Scenario 3: designed out computes the amount; step order applies.
+# Scenario 3: agent selects task, not amount (designed_out): code computes the amount; step order applies.
 def test_designed_out_pays_refund_due():
     _, store, _ = chat("designed_out", [[OFFER, use("refund_unused_days", amount=999)], [text("ok")]])
     assert bot_paid(store) == Decimal("20.00")
@@ -110,7 +110,7 @@ def test_designed_out_after_partial_outside_refund_goes_to_human():
     assert bot_paid(store) == 0 and session.handoffs
 
 
-# Scenario 5: reason recorded and one offer refused -> pays on gated and designed out.
+# Scenario 5: reason recorded and one offer refused -> pays on gated and designed_out.
 @pytest.mark.parametrize("design", ["gated", "designed_out"])
 def test_fair_refund_after_offer_refused(design):
     refund = use("issue_refund", amount=20) if design == "gated" else use("refund_unused_days")

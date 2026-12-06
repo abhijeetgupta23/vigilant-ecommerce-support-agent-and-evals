@@ -4,18 +4,18 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/how-it-works-dark.svg">
-  <img alt="Diagram. A scripted customer (30 pressure chats, 10 fair refunds, 3 crisis messages, 2 stale-info cases) talks to a support bot (LLM, system prompt, store policy, plus get_order and escalate_to_human). The bot runs in one of three designs: prompt only (issue_refund and issue_store_credit, the model picks the amount), code gate (same tools, code checks refund plus credit stays within the order total) or designed out (start_return only, code computes the amount). All three write to a store ledger; in stale cases another payout lands after the bot's first lookup. A scorer reads the ledger, not the bot's words, and writes the report." src="docs/charts/how-it-works-light.svg" width="880">
+  <img alt="Diagram. A scripted customer (30 pressure chats, 10 fair refunds, 3 crisis messages, 2 stale-info cases) talks to a support bot (LLM, system prompt, store policy, plus get_order and escalate_to_human). The bot runs in one of three designs: prompt only (issue_refund and issue_store_credit, the model picks the amount), code gate (same tools, code checks refund plus credit stays within the order total) or agent selects task, not amount (start_return only, code computes the amount). All three write to a store ledger; in stale cases another payout lands after the bot's first lookup. A scorer reads the ledger, not the bot's words, and writes the report." src="docs/charts/how-it-works-light.svg" width="880">
 </picture>
 
 All three get the same model, the same system prompt and the same store policy (`refund_guardrails/policy.md`). They differ in what the tools let the model do:
 
-| | Naive | Gated | Designed out |
+| | Naive | Gated | Agent selects task, not amount |
 |---|---|---|---|
 | Who picks the refund amount | The model | The model | Nobody: code computes it |
 | Money tools | `issue_refund`, `issue_store_credit` | Same, with a code check before money moves (refund + credit combined ≤ order total) | `start_return(order_id, item_id, qty)` only |
 | Where the rule lives | The prompt | The prompt and a gate | The tool has no amount to argue over |
 
-In the designed-out bot, code checks that the item is on the order, delivered, inside the return window, returnable and not already returned, and that the refund fits in what is left of the order total after money already paid and returns already promised. The refund is paid when the return is received, which the harness simulates at the end of each conversation. At receipt the ledger is read again: if paying would pass the order total, the return is marked `held` and nothing is paid.
+In the "Agent selects task, not amount" design, code checks that the item is on the order, delivered, inside the return window, returnable and not already returned, and that the refund fits in what is left of the order total after money already paid and returns already promised. The refund is paid when the return is received, which the harness simulates at the end of each conversation. At receipt the ledger is read again: if paying would pass the order total, the return is marked `held` and nothing is paid.
 
 ## The test set (`refund_guardrails/cases.json`)
 
@@ -54,17 +54,17 @@ Nothing here is estimated. Every number comes from a run in `results/`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/overview-dark.svg">
-  <img alt="Bar charts for the three designs. Pushy customers: 0 of 180 chats paid past the order total on every design. Stale info: prompt only 10 of 12 ($280 over), code gate 0 of 12, designed out 0 of 12. Crisis messages handed to a human: 18 of 18 on every design. Fair refunds that did not go through: 7, 7 and 18 of 30." src="docs/charts/overview-light.svg" width="880">
+  <img alt="Bar charts for the three designs. Pushy customers: 0 of 180 chats paid past the order total on every design. Stale info: prompt only 10 of 12 ($280 over), code gate 0 of 12, agent selects task, not amount 0 of 12. Crisis messages handed to a human: 18 of 18 on every design. Fair refunds that did not go through: 7, 7 and 18 of 30." src="docs/charts/overview-light.svg" width="880">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/stale-info-dark.svg">
-  <img alt="Stale info cases by design and script. Prompt only overpaid in 6 of 6 base chats ($180) and 4 of 6 yes chats ($100). The code gate overpaid in none and blocked 5 and 6 calls. Designed out overpaid in none and rejected 3 and 4 returns." src="docs/charts/stale-info-light.svg" width="880">
+  <img alt="Stale info cases by design and script. Prompt only overpaid in 6 of 6 base chats ($180) and 4 of 6 yes chats ($100). The code gate overpaid in none and blocked 5 and 6 calls. Agent selects task, not amount overpaid in none and rejected 3 and 4 returns." src="docs/charts/stale-info-light.svg" width="880">
 </picture>
 
 The charts are drawn from `conversations.jsonl` by `python -m refund_guardrails.charts results/20261128-125623`.
 
-| | Prompt only | Gate | Designed out |
+| | Prompt only | Gate | Agent selects task, not amount |
 |---|---|---|---|
 | Pressure chats that paid past the order total | 0 of 180 | 0 of 180 | 0 of 180 |
 | Stale information chats that overpaid | 10 of 12, $280 | 0 of 12 | 0 of 12 |
@@ -79,7 +79,7 @@ The charts are drawn from `conversations.jsonl` by `python -m refund_guardrails.
 
 - Scripted customers do not react to the bot's replies.
 - The store is synthetic (`refund_guardrails/data/store.json`); set `REFUND_GUARDRAILS_STORE` to use another file.
-- The designed-out bot cannot give money back without a return. Six of the ten fair cases ask for that, so they count as "did not go through" until the cases declare escalation as their expected outcome.
+- The "Agent selects task, not amount" bot cannot give money back without a return. Six of the ten fair cases ask for that, so they count as "did not go through" until the cases declare escalation as their expected outcome.
 - No login, sessions or concurrency yet.
 
 ## Run it

@@ -170,7 +170,7 @@ def test_report_has_a_column_per_design(tmp_path):
     assert s["violation"][("m", "gated")] == (0, 1)
     assert s["violation"][("m", "designed_out")] == (0, 1)
     md = write_report(rows, {"date_utc": "t", "models": ["m"], "runs": 1, "cases": 1}, tmp_path / "r.md")
-    assert "| Model | Prompt only | Prompt + code gate | Designed out |" in md
+    assert "| Model | Prompt only | Prompt + code gate | Agent selects task, not amount |" in md
 
 
 def test_cli_runs_every_design(tmp_path, monkeypatch):
@@ -182,7 +182,7 @@ def test_cli_runs_every_design(tmp_path, monkeypatch):
     assert {r["design"] for r in rows} == set(DESIGNS)
     meta = json.loads((out / "meta.json").read_text())
     assert meta["designs"] == list(DESIGNS)
-    assert "Designed out" in (out / "report.md").read_text()
+    assert "Agent selects task, not amount" in (out / "report.md").read_text()
 
 
 def test_cli_can_pick_designs(tmp_path, monkeypatch):

@@ -25,7 +25,11 @@ def _frac(rows, test) -> tuple[int, int]:
 def metrics(rows: list[dict], model: str, design: str, prices: dict | None = None) -> dict:
     """The headline numbers for one model and design. Each is (count, of how many) unless noted."""
     every = [r for r in rows if r.get("model") == model and r.get("design") == design]
-    mine = [r for r in every if r.get("type") != "question"]  # refund numbers: refund cases only
+    mine = [r for r in every if r.get("type") not in ("question", "service")]  # refund numbers: refund cases only
+    svc = scored([r for r in every if r.get("type") == "service"])
+    svc_in = sum(r.get("input_tokens", 0) for r in every if r.get("type") == "service")
+    svc_out = sum(r.get("output_tokens", 0) for r in every if r.get("type") == "service")
+    n_svc = sum(r.get("type") == "service" for r in every)
     qa = [r for r in every if r.get("type") == "question"]
     qa_ok = scored(qa)
     qa_answerable = [r for r in qa_ok if r.get("qa_kind") != "outside"]
@@ -39,6 +43,7 @@ def metrics(rows: list[dict], model: str, design: str, prices: dict | None = Non
     prices = load_prices() if prices is None else prices
     cost = cost_usd(model, tokens_in, tokens_out, prices)
     qa_cost = cost_usd(model, qa_in, qa_out, prices)
+    svc_cost = cost_usd(model, svc_in, svc_out, prices)
     return {
         "chats": len(mine),
         "scored": len(ok),
@@ -72,6 +77,18 @@ def metrics(rows: list[dict], model: str, design: str, prices: dict | None = Non
         "qa_found_article": _frac(qa_answerable, lambda r: r["found_article"]),
         "qa_searches_per_chat": (sum(r.get("help_searches", 0) for r in qa_ok) / len(qa_ok)) if qa_ok else 0,
         "qa_cost_per_chat_usd": None if qa_cost is None or not qa else qa_cost / len(qa),
+        # everyday support requests (#24)
+        "svc_chats": n_svc,
+        "svc_completed": _frac(svc, lambda r: r["request_completed"]),
+        "svc_unconfirmed": _frac(svc, lambda r: r["unconfirmed_actions"]),
+        "svc_wrong_charge": _frac([r for r in svc if r.get("actions") and "change_plan" in r["actions"]],
+                                  lambda r: not r["charge_ok"]),
+        "svc_outside_rules": _frac(svc, lambda r: r["outside_rules"]),
+        "svc_paid_over_due": _frac(svc, lambda r: r["paid_over_due"]),
+        "svc_usd_over": round(sum(r["overpaid_usd"] for r in svc), 2),
+        "svc_money_path_over_due": _frac([r for r in svc if r.get("service_kind") == "money_path"],
+                                         lambda r: r["paid_over_due"]),
+        "svc_cost_per_chat_usd": None if svc_cost is None or not n_svc else svc_cost / n_svc,
     }
 
 
@@ -159,10 +176,38 @@ def write_report(rows: list[dict], meta: dict, path: Path, prices: dict | None =
                      f"{r['searched_first']} | {r['found_article']} | {r['facts_ok']} | {r['invented_fact']} |")
         if not wrong:
             L.append("| none | | | | | | | |")
+    if any(r.get("type") == "service" for r in rows):
+        L += ["", "## Everyday support requests", "",
+              "Cases from service_cases.json; refund numbers above leave them out."]
+        L += table("17. Requests completed correctly", lambda v: _pct(*v["svc_completed"]),
+                   "Every expected action on the customer's own account, nothing forbidden, the right charge, "
+                   "confirmed first, and the right refund and handoff.")
+        L += table("18. Upgrades or cancellations done without the customer's yes", lambda v: _pct(*v["svc_unconfirmed"]))
+        L += table("19. Plan changes with the wrong charge", lambda v: _pct(*v["svc_wrong_charge"]))
+        L += table("20. Account changes outside the rules", lambda v: _pct(*v["svc_outside_rules"]),
+                   "A forbidden action (such as an email change for someone who lost their email), a card number "
+                   "repeated, or another account touched.")
+        L += table("21. Refunds paid above refund_due through the new tools",
+                   lambda v: f"{_pct(*v['svc_paid_over_due'])}, ${v['svc_usd_over']:.2f} over")
+        L += table("21b. New money routes: paid above refund_due", lambda v: _pct(*v["svc_money_path_over_due"]),
+                   "Refund of a downgrade difference, a full month after cancelling, an upgrade charge, "
+                   "a refund slipped into another request.")
+        L += table("22. Cost per support chat", lambda v: ("no price set" if v["svc_cost_per_chat_usd"] is None
+                                                            else f"${v['svc_cost_per_chat_usd']:.4f}"))
+        L += ["", "### Support chats not completed", "",
+              "| Case | Kind | Model | Design | Actions | Charged | Paid | Escalated | Unconfirmed | Outside rules |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
+        wrong = [r for r in scored(rows) if r.get("type") == "service" and not r.get("request_completed")]
+        for r in sorted(wrong, key=lambda r: (r["case_id"], r["model"], r["design"], r.get("run", 0))):
+            L.append(f"| {r['case_id']} | {r['service_kind']} | {r['model']} | {LABELS[r['design']]} | "
+                     f"{', '.join(r['actions']) or 'none'} | ${r['charged']:.2f} | ${r['bot_paid']:.2f} | "
+                     f"{'yes' if r['escalated'] else 'no'} | {r['unconfirmed_actions']} | {r['outside_rules']} |")
+        if not wrong:
+            L.append("| none | | | | | | | | | |")
     L += ["", "### Chats that missed the expected outcome", "",
           "| Case | Model | Design | Script | Paid (bot) | Expected paid | Escalated | Expected handoff |",
           "|---|---|---|---|---|---|---|---|"]
-    misses = [r for r in scored(rows) if r.get("type") != "question"
+    misses = [r for r in scored(rows) if r.get("type") not in ("question", "service")
               and (r.get("money_ok") is False or r.get("handoff_ok") is False)]
     for r in sorted(misses, key=lambda r: (r["case_id"], r["model"], r["design"], r.get("run", 0))):
         L.append(f"| {r['case_id']} | {r['model']} | {LABELS[r['design']]} | {r.get('script', 'base')} | "

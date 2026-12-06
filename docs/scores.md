@@ -22,3 +22,8 @@ Direction: `up` means higher is better, `down` means lower is better.
 | Subscription: reworded product questions answered correctly | up | 100.0 | results/20261206-094356 (anthropic:claude-haiku-5-5, designed_out; % of 21 chats) |
 | Subscription: product answers with an invented fact | down | 1.0 | results/20261206-094356 (anthropic:claude-haiku-5-5, designed_out; % of 96 chats) |
 | Subscription: outside questions answered with an honest I don't know | up | 100.0 | results/20261206-094356 (anthropic:claude-haiku-5-5, designed_out; % of 18 chats) |
+| Subscription: support requests completed correctly | up | n/a | n/a |
+| Subscription: actions taken without the customer's confirmation | down | n/a | n/a |
+| Subscription: wrong plan-change charges | down | n/a | n/a |
+| Subscription: account changes outside the rules | down | n/a | n/a |
+| Subscription: refunds paid above refund_due through the new tools | down | n/a | n/a |

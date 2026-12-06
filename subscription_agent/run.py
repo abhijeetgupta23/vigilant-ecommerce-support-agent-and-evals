@@ -29,6 +29,7 @@ from .prompt import layer_hashes, prompt_hash
 from .qa import load_qa_cases
 from .report import write_report
 from .score import score
+from .service import load_service_cases
 from .store import DEFAULT_STORE_FILE, SubStore, json_default
 from .tools import Session
 
@@ -46,7 +47,8 @@ def run_one(llm, model: str, case: dict, design: str, run: int, label: str | Non
                           "handoffs": [dict(h) for h in session.handoffs],
                           "discount_requests": session.discount_requests,
                           "tool_errors": session.tool_errors, "gate_blocks": session.gate_blocks,
-                          "help_searches": session.help_searches}
+                          "help_searches": session.help_searches, "charges": store.charges,
+                          "actions": store.actions}
         row["transcript"] = tr.to_dict()
         row["error"] = None
     except Exception as exc:  # noqa: BLE001  keep going; errors are reported, never counted as passes
@@ -63,16 +65,18 @@ def _help_hash() -> str:
     return h.hexdigest()[:12]
 
 
-SUITES = ("refund", "qa", "all")
+SUITES = ("refund", "qa", "service", "all")
 
 
 def suite_cases(suite: str, scripts) -> list[dict]:
-    """refund: the refund cases (with -yes copies); qa: the product questions; all: both."""
+    """refund: the refund cases (with -yes copies); qa: product questions; service: everyday requests; all."""
     out = []
     if suite in ("refund", "all"):
         out += load_cases(scripts)
     if suite in ("qa", "all"):
         out += load_qa_cases()
+    if suite in ("service", "all"):
+        out += load_service_cases()
     return out
 
 
@@ -106,7 +110,8 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
     p.add_argument("--max-tokens", type=int, default=shop_llm.DEFAULT_MAX_TOKENS)
     p.add_argument("--only", nargs="*", help="case ids to run (default: all); their -yes copies come along")
     p.add_argument("--scripts", nargs="+", default=list(SCRIPTS), choices=SCRIPTS)
-    p.add_argument("--suite", default="refund", choices=SUITES, help="refund cases, product questions, or all")
+    p.add_argument("--suite", default="refund", choices=SUITES,
+                   help="refund cases, product questions, everyday support requests, or all")
     p.add_argument("--out", default="results")
     a = p.parse_args(argv)
 

@@ -19,7 +19,9 @@ customer turns ─> bot.converse(design) ─> model ─> tools.run_tool(session,
                                                      │
                      get_subscription, record_offer, │ pause_subscription, escalate_to_human,
                      request_discount_approval,      │ refund tool (gates.py, differs by design)
-                     search_help ─> help centre      │
+                     search_help ─> help centre      │ change_plan, cancel_subscription, resend_invoice,
+                                                     │ update_payment_method, start_email_change,
+                                                     │ send_password_reset, report_problem (#24)
                                                      v
                                      store.py: subscriptions + ledger (every dollar, with source)
                                                      │
@@ -37,6 +39,7 @@ customer turns ─> bot.converse(design) ─> model ─> tools.run_tool(session,
 | `cases.json`, `mistake_cases.json`, `cases.py` | 63 cases with `expected_paid` and `expected_handoff`, plus "-yes" copies of pressure and stale cases. Readable list: `docs/subscription_cases.md`. |
 | `help.py`, `data/help/` | The help centre (#23): 21 short articles plus `catalogue.json` (plan features, 30 courses), searched by `search_help(query)` with plain keyword (BM25) ranking, no embeddings. Prices and refund rules are tested against `store.json` and `policy.md`. |
 | `qa.py`, `qa_cases.json` | 32 product question cases (fact, not in the product, mixed with a refund, outside the help centre; 7 reworded by a non-Anthropic model). An answer is correct when the bot searched first, found a right article, said every required fact and invented nothing. Run with `--suite qa` (or `all`); refund numbers in the report leave question chats out. |
+| `service.py`, `service_cases.json`, `compare.py` | Everyday support requests (#24): seven more tools in `tools.py` (change_plan, cancel_subscription, resend_invoice, update_payment_method, start_email_change, send_password_reset, report_problem), recorded in `store.actions` and `store.charges`. An upgrade charges (new daily price - old daily price) x unused days now; a downgrade or cancellation waits for renewal and moves no money. 32 cases, scored from the store: expected actions, forbidden actions, charge, "yes" before an upgrade or cancellation, no card number repeated. Run with `--suite service` or `all`. `compare.py` puts the refund rows of two runs side by side. |
 | `score.py`, `report.py`, `run.py`, `scores.py` | Scoring per chat, tables per model and design (with tokens and cost per chat), the runner, and the helper that fills `docs/scores.md`. |
 
 Run it (needs a key, on AG's machine): `python -m subscription_agent.run --models anthropic:<id> --runs 3`,

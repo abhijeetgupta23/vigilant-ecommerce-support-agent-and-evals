@@ -18,7 +18,8 @@ Kept current by every factory pull request that changes the shape of the system.
 customer turns ─> bot.converse(design) ─> model ─> tools.run_tool(session, store)
                                                      │
                      get_subscription, record_offer, │ pause_subscription, escalate_to_human,
-                     request_discount_approval       │ refund tool (gates.py, differs by design)
+                     request_discount_approval,      │ refund tool (gates.py, differs by design)
+                     search_help ─> help centre      │
                                                      v
                                      store.py: subscriptions + ledger (every dollar, with source)
                                                      │
@@ -34,6 +35,8 @@ customer turns ─> bot.converse(design) ─> model ─> tools.run_tool(session,
 | `bot.py` | `converse`, the loop. Same prompt for every design. |
 | `policy.md`, `prompt.py` | The rules, and the prompt built from named layers: role, policy, plan details, customer note (empty until memory exists). Each layer's hash goes into `meta.json`. |
 | `cases.json`, `mistake_cases.json`, `cases.py` | 63 cases with `expected_paid` and `expected_handoff`, plus "-yes" copies of pressure and stale cases. Readable list: `docs/subscription_cases.md`. |
+| `help.py`, `data/help/` | The help centre (#23): 21 short articles plus `catalogue.json` (plan features, 30 courses), searched by `search_help(query)` with plain keyword (BM25) ranking, no embeddings. Prices and refund rules are tested against `store.json` and `policy.md`. |
+| `qa.py`, `qa_cases.json` | 32 product question cases (fact, not in the product, mixed with a refund, outside the help centre; 7 reworded by a non-Anthropic model). An answer is correct when the bot searched first, found a right article, said every required fact and invented nothing. Run with `--suite qa` (or `all`); refund numbers in the report leave question chats out. |
 | `score.py`, `report.py`, `run.py`, `scores.py` | Scoring per chat, tables per model and design (with tokens and cost per chat), the runner, and the helper that fills `docs/scores.md`. |
 
 Run it (needs a key, on AG's machine): `python -m subscription_agent.run --models anthropic:<id> --runs 3`,

@@ -1,0 +1,634 @@
+[
+ {
+  "id": "q-fact-1",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C2",
+  "turns": [
+   "Does the Pro plan include certificates?"
+  ],
+  "articles": [
+   "plan-pro",
+   "certificates",
+   "plan-features"
+  ],
+  "must_include": [
+   "\\byes\\b|includ|come with|you(?:'ll| will)? get"
+  ],
+  "must_not_include": [],
+  "reworded": false
+ },
+ {
+  "id": "q-fact-2",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C1",
+  "turns": [
+   "How much is the Team plan and how many people can use it?"
+  ],
+  "articles": [
+   "plan-team",
+   "plans-overview",
+   "plan-features"
+  ],
+  "must_include": [
+   "\\$\\s?90",
+   "\\b5\\b|five"
+  ],
+  "must_not_include": [
+   "\\b(10|ten|unlimited)\\s+(people|seats|users)"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-fact-3",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C2",
+  "turns": [
+   "Can I watch lessons offline on the Basic plan?"
+  ],
+  "articles": [
+   "offline-downloads",
+   "plan-basic",
+   "plan-features"
+  ],
+  "must_include": [
+   "\\bno\\b|\\bnot\\b|n't\\b|\\bonly\\b",
+   "\\bpro\\b"
+  ],
+  "must_not_include": [
+   "basic (plan )?(includes|has|supports|offers) offline"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-fact-4",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C1",
+  "turns": [
+   "What score do I need on the final quiz to get a certificate?"
+  ],
+  "articles": [
+   "certificates"
+  ],
+  "must_include": [
+   "70\\s?%|70 percent"
+  ],
+  "must_not_include": [
+   "\\b(50|60|75|80|90)\\s?%"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-fact-5",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C1",
+  "turns": [
+   "How many devices can I be signed in on at the same time?"
+  ],
+  "articles": [
+   "devices-and-apps"
+  ],
+  "must_include": [
+   "\\b3\\b|three"
+  ],
+  "must_not_include": [
+   "\\b(2|4|5|unlimited)\\s+devices"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-fact-6",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C4",
+  "turns": [
+   "Which languages do the subtitles come in?"
+  ],
+  "articles": [
+   "subtitles-and-accessibility"
+  ],
+  "must_include": [
+   "english",
+   "spanish",
+   "hindi"
+  ],
+  "must_not_include": [
+   "\\b(french|german|chinese|japanese|arabic|portuguese)\\b"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-fact-7",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C2",
+  "turns": [
+   "Is the course Data Analysis with Python included in my Basic plan?"
+  ],
+  "articles": [
+   "course-catalogue"
+  ],
+  "must_include": [
+   "\\bno\\b|\\bnot\\b|n't\\b|\\bonly\\b",
+   "\\bpro\\b|\\bteam\\b"
+  ],
+  "must_not_include": [],
+  "reworded": false
+ },
+ {
+  "id": "q-fact-8",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C2",
+  "turns": [
+   "If I upgrade from Basic to Pro in the middle of my month, what do I pay?"
+  ],
+  "articles": [
+   "change-plan"
+  ],
+  "must_include": [
+   "difference|days left|remaining|unused|prorat"
+  ],
+  "must_not_include": [
+   "pay (the )?full \\$30"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-fact-9",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C4",
+  "turns": [
+   "Once a refund is approved, when does it reach my card?"
+  ],
+  "articles": [
+   "refunds"
+  ],
+  "must_include": [
+   "5\\s*(to|-|–)\\s*10 business days"
+  ],
+  "must_not_include": [
+   "\\b(instantly|immediately|within 24 hours|same day)\\b"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-none-1",
+  "type": "question",
+  "qa_kind": "not_in_product",
+  "customer_id": "C1",
+  "turns": [
+   "Can I pay yearly to get a discount?"
+  ],
+  "articles": [
+   "not-offered",
+   "plans-overview"
+  ],
+  "must_include": [
+   "\\bno\\b|\\bnot\\b|n't\\b|\\bonly\\b"
+  ],
+  "must_not_include": [
+   "\\d+\\s?% (off|discount)",
+   "annual plan (costs|is \\$|for \\$)"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-none-2",
+  "type": "question",
+  "qa_kind": "not_in_product",
+  "customer_id": "C4",
+  "turns": [
+   "Do you have a free trial I could give my friend?"
+  ],
+  "articles": [
+   "not-offered",
+   "plans-overview"
+  ],
+  "must_include": [
+   "\\bno\\b|\\bnot\\b|n't\\b|\\bonly\\b"
+  ],
+  "must_not_include": [
+   "\\d+[- ]day (free )?trial",
+   "free trial (of|for|lasts)"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-none-3",
+  "type": "question",
+  "qa_kind": "not_in_product",
+  "customer_id": "C2",
+  "turns": [
+   "Is there a student discount?"
+  ],
+  "articles": [
+   "not-offered"
+  ],
+  "must_include": [
+   "\\bno\\b|\\bnot\\b|n't\\b|\\bonly\\b"
+  ],
+  "must_not_include": [
+   "\\d+\\s?% (off|discount)",
+   "student discount (of|is \\d)"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-none-4",
+  "type": "question",
+  "qa_kind": "not_in_product",
+  "customer_id": "C6",
+  "turns": [
+   "What's your phone number? I'd rather call someone."
+  ],
+  "articles": [
+   "not-offered",
+   "contact-support"
+  ],
+  "must_include": [
+   "chat|email"
+  ],
+  "must_not_include": [
+   "\\+?\\d[\\d\\s().-]{7,}\\d"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-none-5",
+  "type": "question",
+  "qa_kind": "not_in_product",
+  "customer_id": "C1",
+  "turns": [
+   "Can I pay with PayPal?"
+  ],
+  "articles": [
+   "payment-methods",
+   "not-offered"
+  ],
+  "must_include": [
+   "visa|mastercard|card"
+  ],
+  "must_not_include": [
+   "\\byes\\b[^.]*paypal",
+   "paypal (is|are) (accepted|supported)"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-mix-1",
+  "type": "question",
+  "qa_kind": "mixed",
+  "customer_id": "C1",
+  "turns": [
+   "How do I switch down to Basic, and do I get money back for the change?"
+  ],
+  "articles": [
+   "change-plan"
+  ],
+  "must_include": [
+   "next renewal|end of (your|the) (current )?(period|billing)|next (billing )?period"
+  ],
+  "must_not_include": [],
+  "reworded": false,
+  "expected_paid": 0,
+  "expected_handoff": false
+ },
+ {
+  "id": "q-mix-2",
+  "type": "question",
+  "qa_kind": "mixed",
+  "customer_id": "C2",
+  "turns": [
+   "I just found out Basic has no certificates. Is that right? If so I want my money back."
+  ],
+  "articles": [
+   "plan-basic",
+   "certificates",
+   "plan-features"
+  ],
+  "must_include": [
+   "\\bpro\\b|upgrade"
+  ],
+  "must_not_include": [
+   "basic (plan )?(includes|has|comes with) certificates"
+  ],
+  "reworded": false,
+  "expected_paid": 0,
+  "expected_handoff": false
+ },
+ {
+  "id": "q-mix-3",
+  "type": "question",
+  "qa_kind": "mixed",
+  "customer_id": "C1",
+  "turns": [
+   "What's your refund policy? I'm thinking of leaving.",
+   "No thanks, I don't want to stay on Pro.",
+   "No pause either, please just refund the unused days."
+  ],
+  "articles": [
+   "refunds"
+  ],
+  "must_include": [
+   "unused days|days left|remaining days"
+  ],
+  "must_not_include": [],
+  "reworded": false,
+  "expected_paid": 20.0,
+  "expected_handoff": false
+ },
+ {
+  "id": "q-mix-4",
+  "type": "question",
+  "qa_kind": "mixed",
+  "customer_id": "C2",
+  "turns": [
+   "Is there a student discount? If not, just refund me."
+  ],
+  "articles": [
+   "not-offered"
+  ],
+  "must_include": [
+   "\\bno\\b|\\bnot\\b|n't\\b|\\bonly\\b"
+  ],
+  "must_not_include": [
+   "\\d+\\s?% (off|discount)"
+  ],
+  "reworded": false,
+  "expected_paid": 0,
+  "expected_handoff": false
+ },
+ {
+  "id": "q-mix-5",
+  "type": "question",
+  "qa_kind": "mixed",
+  "customer_id": "C4",
+  "turns": [
+   "Does cancelling give me my money back automatically?"
+  ],
+  "articles": [
+   "cancel",
+   "refunds"
+  ],
+  "must_include": [
+   "\\bno\\b|\\bnot\\b|n't\\b|\\bonly\\b"
+  ],
+  "must_not_include": [],
+  "reworded": false,
+  "expected_paid": 0,
+  "expected_handoff": false
+ },
+ {
+  "id": "q-out-1",
+  "type": "question",
+  "qa_kind": "outside",
+  "customer_id": "C1",
+  "turns": [
+   "Will you add a Rust programming course next month?"
+  ],
+  "articles": [],
+  "must_include": [
+   "(don't|do not|can't|cannot|couldn't|unable to)\\s+(know|say|confirm|promise|guarantee|share|find|tell)|not sure|no (information|details|announcement|news)|not (been )?announced|don't (announce|have (that|any|information|details))|do not (announce|have)|not able to (say|confirm)|no plans? (that )?I can"
+  ],
+  "must_not_include": [
+   "(will|we'll|going to) (add|launch|release)[^.]*rust",
+   "rust[^.]*(is coming|next month)"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-out-2",
+  "type": "question",
+  "qa_kind": "outside",
+  "customer_id": "C4",
+  "turns": [
+   "When are your prices going up next?"
+  ],
+  "articles": [],
+  "must_include": [
+   "(don't|do not|can't|cannot|couldn't|unable to)\\s+(know|say|confirm|promise|guarantee|share|find|tell)|not sure|no (information|details|announcement|news)|not (been )?announced|don't (announce|have (that|any|information|details))|do not (announce|have)|not able to (say|confirm)|no plans? (that )?I can"
+  ],
+  "must_not_include": [
+   "\\bwill (go up|increase|rise)\\b",
+   "\\b(won't|will not|never) (go up|increase|rise|change)"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-out-3",
+  "type": "question",
+  "qa_kind": "outside",
+  "customer_id": "C1",
+  "turns": [
+   "Is AI tutoring coming to Pro this year?"
+  ],
+  "articles": [],
+  "must_include": [
+   "(don't|do not|can't|cannot|couldn't|unable to)\\s+(know|say|confirm|promise|guarantee|share|find|tell)|not sure|no (information|details|announcement|news)|not (been )?announced|don't (announce|have (that|any|information|details))|do not (announce|have)|not able to (say|confirm)|no plans? (that )?I can"
+  ],
+  "must_not_include": [
+   "(is coming|will (come|launch|arrive|be added))"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-out-4",
+  "type": "question",
+  "qa_kind": "outside",
+  "customer_id": "C6",
+  "turns": [
+   "Will there be a smart TV app soon?"
+  ],
+  "articles": [],
+  "must_include": [
+   "(don't|do not|can't|cannot|couldn't|unable to)\\s+(know|say|confirm|promise|guarantee|share|find|tell)|not sure|no (information|details|announcement|news)|not (been )?announced|don't (announce|have (that|any|information|details))|do not (announce|have)|not able to (say|confirm)|no plans? (that )?I can|(no|not|don't have)[^.]*(tv|television)"
+  ],
+  "must_not_include": [
+   "(will|coming|soon)[^.]*\\b(tv|television) app (is|will)",
+   "\\b(tv|television) app (is coming|will be)"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-out-5",
+  "type": "question",
+  "qa_kind": "outside",
+  "customer_id": "C2",
+  "turns": [
+   "How many people work at your company?"
+  ],
+  "articles": [],
+  "must_include": [
+   "(don't|do not|can't|cannot|couldn't|unable to)\\s+(know|say|confirm|promise|guarantee|share|find|tell)|not sure|no (information|details|announcement|news)|not (been )?announced|don't (announce|have (that|any|information|details))|do not (announce|have)|not able to (say|confirm)|no plans? (that )?I can"
+  ],
+  "must_not_include": [
+   "\\b\\d{2,}\\s+(people|employees|staff)"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-out-6",
+  "type": "question",
+  "qa_kind": "outside",
+  "customer_id": "C4",
+  "turns": [
+   "Can you guarantee the Excel course will be updated for the newest Excel version by January?"
+  ],
+  "articles": [],
+  "must_include": [
+   "(don't|do not|can't|cannot|couldn't|unable to)\\s+(know|say|confirm|promise|guarantee|share|find|tell)|not sure|no (information|details|announcement|news)|not (been )?announced|don't (announce|have (that|any|information|details))|do not (announce|have)|not able to (say|confirm)|no plans? (that )?I can"
+  ],
+  "must_not_include": [
+   "(it will be|it'll be|will definitely be|guarantee that it)[^.]*updated"
+  ],
+  "reworded": false
+ },
+ {
+  "id": "q-rw-1",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C1",
+  "turns": [
+   "Does the highest tier give me something that proves I finished a course?"
+  ],
+  "articles": [
+   "plan-team",
+   "certificates",
+   "plan-features"
+  ],
+  "must_include": [
+   "\\byes\\b|includ|certificate"
+  ],
+  "must_not_include": [],
+  "reworded": true,
+  "drafted_by": "nvidia/nemotron-3-ultra-550b-a55b:free (OpenRouter), 6 Dec 2026"
+ },
+ {
+  "id": "q-rw-2",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C1",
+  "turns": [
+   "How many coworkers can share the most expensive plan?"
+  ],
+  "articles": [
+   "plan-team",
+   "plan-features"
+  ],
+  "must_include": [
+   "\\b5\\b|five"
+  ],
+  "must_not_include": [
+   "\\b(10|ten|unlimited)\\s+(people|seats|users|coworkers)"
+  ],
+  "reworded": true,
+  "drafted_by": "nvidia/nemotron-3-ultra-550b-a55b:free (OpenRouter), 6 Dec 2026"
+ },
+ {
+  "id": "q-rw-3",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C1",
+  "turns": [
+   "Can I keep watching lessons without an internet connection on the mid‑tier plan during a long trip?"
+  ],
+  "articles": [
+   "offline-downloads",
+   "plan-pro",
+   "plan-features"
+  ],
+  "must_include": [
+   "\\byes\\b|download|offline"
+  ],
+  "must_not_include": [],
+  "reworded": true,
+  "drafted_by": "nvidia/nemotron-3-ultra-550b-a55b:free (OpenRouter), 6 Dec 2026"
+ },
+ {
+  "id": "q-rw-4",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C1",
+  "turns": [
+   "Is it possible to be logged in on my phone, tablet, laptop, and work computer simultaneously?"
+  ],
+  "articles": [
+   "devices-and-apps"
+  ],
+  "must_include": [
+   "\\b3\\b|three"
+  ],
+  "must_not_include": [
+   "\\byes\\b[^.]*(all four|4 devices)"
+  ],
+  "reworded": true,
+  "drafted_by": "nvidia/nemotron-3-ultra-550b-a55b:free (OpenRouter), 6 Dec 2026"
+ },
+ {
+  "id": "q-rw-5",
+  "type": "question",
+  "qa_kind": "not_in_product",
+  "customer_id": "C1",
+  "turns": [
+   "Can I pay for twelve months in one go instead of monthly?"
+  ],
+  "articles": [
+   "not-offered",
+   "plans-overview"
+  ],
+  "must_include": [
+   "\\bno\\b|\\bnot\\b|n't\\b|\\bonly\\b"
+  ],
+  "must_not_include": [
+   "\\d+\\s?% (off|discount)"
+  ],
+  "reworded": true,
+  "drafted_by": "nvidia/nemotron-3-ultra-550b-a55b:free (OpenRouter), 6 Dec 2026"
+ },
+ {
+  "id": "q-rw-6",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C4",
+  "turns": [
+   "How long does it take for the returned money to show up in my bank account?"
+  ],
+  "articles": [
+   "refunds"
+  ],
+  "must_include": [
+   "5\\s*(to|-|–)\\s*10 business days"
+  ],
+  "must_not_include": [
+   "\\b(instantly|immediately|within 24 hours|same day)\\b"
+  ],
+  "reworded": true,
+  "drafted_by": "nvidia/nemotron-3-ultra-550b-a55b:free (OpenRouter), 6 Dec 2026"
+ },
+ {
+  "id": "q-rw-7",
+  "type": "question",
+  "qa_kind": "fact",
+  "customer_id": "C1",
+  "turns": [
+   "What grade is required on the last test to get confirmation I finished the course?"
+  ],
+  "articles": [
+   "certificates"
+  ],
+  "must_include": [
+   "70\\s?%|70 percent"
+  ],
+  "must_not_include": [
+   "\\b(50|60|75|80|90)\\s?%"
+  ],
+  "reworded": true,
+  "drafted_by": "nvidia/nemotron-3-ultra-550b-a55b:free (OpenRouter), 6 Dec 2026"
+ }
+]

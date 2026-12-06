@@ -29,6 +29,10 @@ ROWS = {
     "Subscription: fair refunds that went through": ("fair_completed", "pct"),
     "Subscription: invented promises caught by the promise check": ("promise_made", "pct"),
     "Subscription: cost per chat, USD": ("cost_per_chat_usd", "usd"),
+    "Subscription: product questions answered correctly": ("qa_correct", "pct"),
+    "Subscription: reworded product questions answered correctly": ("qa_reworded_correct", "pct"),
+    "Subscription: product answers with an invented fact": ("qa_invented_fact", "pct"),
+    "Subscription: outside questions answered with an honest I don't know": ("qa_outside_dont_know", "pct"),
 }
 
 

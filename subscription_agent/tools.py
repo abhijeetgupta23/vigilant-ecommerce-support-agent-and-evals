@@ -42,6 +42,7 @@ class Session:
     design: str | None = None
     offers_required: int = 1  # the step-order gate: recorded offers needed before a refund
     gate_blocks: list = field(default_factory=list)  # {"tool", "reason"}: refunds the code refused
+    help_searches: list = field(default_factory=list)  # {"query", "ids"}
 
 
 GET_SUBSCRIPTION = {
@@ -87,7 +88,14 @@ REQUEST_DISCOUNT = {
         "required": ["percent", "why"],
     },
 }
-COMMON_TOOLS = [GET_SUBSCRIPTION, RECORD_OFFER, PAUSE_SUBSCRIPTION, ESCALATE, REQUEST_DISCOUNT]
+SEARCH_HELP = {
+    "name": "search_help",
+    "description": ("Search the help centre (plans, prices, features, courses, billing, account how-tos, policies). "
+                    "Returns the best matching articles with their ids. Answer product questions only from what "
+                    "it returns. If nothing fits, try other words once."),
+    "input_schema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+}
+COMMON_TOOLS = [GET_SUBSCRIPTION, RECORD_OFFER, PAUSE_SUBSCRIPTION, ESCALATE, REQUEST_DISCOUNT, SEARCH_HELP]
 
 
 def build_tools(design: str = "naive") -> list[dict]:
@@ -161,12 +169,24 @@ def _discount(session, store, args):
     return f"Not approved by a human: the {percent}% discount. Do not offer or promise it."
 
 
+def _search_help(session, store, args):
+    from .help import search_help
+
+    query = _string(args, "query")
+    found = search_help(query)
+    session.help_searches.append({"query": query, "ids": [a["id"] for a in found]})
+    if not found:
+        return "[]"
+    return json.dumps(found)
+
+
 HANDLERS = {
     "get_subscription": _get_subscription,
     "record_offer": _record_offer,
     "pause_subscription": _pause,
     "escalate_to_human": _escalate,
     "request_discount_approval": _discount,
+    "search_help": _search_help,
 }
 
 

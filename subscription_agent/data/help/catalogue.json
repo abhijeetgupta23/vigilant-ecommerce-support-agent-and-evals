@@ -1,0 +1,258 @@
+{
+ "plans": {
+  "basic": {
+   "name": "Basic",
+   "price": 15,
+   "days": 30,
+   "seats": 1,
+   "courses": 12,
+   "certificates": false,
+   "offline_downloads": false,
+   "admin_dashboard": false
+  },
+  "pro": {
+   "name": "Pro",
+   "price": 30,
+   "days": 30,
+   "seats": 1,
+   "courses": 30,
+   "certificates": true,
+   "offline_downloads": true,
+   "admin_dashboard": false
+  },
+  "team": {
+   "name": "Team",
+   "price": 90,
+   "days": 30,
+   "seats": 5,
+   "courses": 30,
+   "certificates": true,
+   "offline_downloads": true,
+   "admin_dashboard": true
+  }
+ },
+ "courses": [
+  {
+   "title": "Python Basics",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Excel for Beginners",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Writing Clear Emails",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Intro to SQL",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Personal Finance Basics",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Public Speaking",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Time Management",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Spanish for Travellers",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Photography Basics",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Project Management Fundamentals",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Intro to Web Design",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Digital Marketing Basics",
+   "plans": [
+    "basic",
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Data Analysis with Python",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Advanced SQL",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Intro to Machine Learning",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Statistics for Data Work",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "JavaScript Fundamentals",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "React for Beginners",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "UX Research",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Product Management",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Leading Teams",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Negotiation Skills",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Financial Modelling in Excel",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Cloud Computing Basics",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Cybersecurity Essentials",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Video Editing",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Copywriting",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Data Visualisation",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Business Writing",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  },
+  {
+   "title": "Agile and Scrum",
+   "plans": [
+    "pro",
+    "team"
+   ]
+  }
+ ]
+}

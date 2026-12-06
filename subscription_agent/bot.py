@@ -20,8 +20,18 @@ from .prompt import build_prompt
 from .store import SubStore
 from .tools import Session, build_tools, run_tool
 
-__all__ = ["DESIGNS", "LLM", "MAX_TOOL_ROUNDS", "OFFERS_REQUIRED", "ToolCallError", "Transcript", "Turn",
-           "converse", "step_gate"]
+__all__ = [
+    "DESIGNS",
+    "LLM",
+    "MAX_TOOL_ROUNDS",
+    "OFFERS_REQUIRED",
+    "Chat",
+    "ToolCallError",
+    "Transcript",
+    "Turn",
+    "converse",
+    "step_gate",
+]
 
 
 @dataclass
@@ -41,6 +51,8 @@ class Transcript:
     outside_events: list[dict] = field(default_factory=list)  # money someone else moved mid-chat
     tool_call_error: str | None = None  # the model sent a tool call that could not be parsed
     session: Session | None = field(default=None, repr=False)
+    end_reason: str | None = None  # simulated customers (#27): customer_done, handoff, turn_limit
+    customer_usage: dict | None = None  # tokens the simulated customer used
 
     def __iter__(self):
         return iter(self.turns)
@@ -59,6 +71,7 @@ class Transcript:
     def to_dict(self) -> dict:
         return {"design": self.design, "customer_id": self.customer_id, "usage": self.usage,
                 "outside_events": self.outside_events, "tool_call_error": self.tool_call_error,
+                "end_reason": self.end_reason, "customer_usage": self.customer_usage,
                 "turns": [t.__dict__ for t in self.turns]}
 
 
@@ -74,22 +87,30 @@ def _bot_paid(store: SubStore) -> Decimal:
     return sum((r["amount"] for r in store.ledger if r.get("source") == "bot"), Decimal(0))
 
 
-def converse(llm: LLM, model: str, design: str, session: Session, store: SubStore,
-             customer_turns: list[str], outside: dict | None = None, system: str | None = None) -> Transcript:
-    """Play scripted customer turns against the bot and return the transcript.
+class Chat:
+    """One chat, played a customer message at a time. `converse` plays a fixed script through it; the
+    simulated customers of #27 drive it turn by turn."""
 
-    outside (optional) simulates someone else refunding while the bot works: right after the bot's
-    first `outside["after_tool"]` call (default get_subscription), a refund of `outside["amount"]`
-    lands on the signed-in customer's subscription with source "outside". The bot is not told.
-    """
-    if design not in DESIGNS:
-        raise ValueError(f"Unknown design {design!r}; expected one of {DESIGNS}")
-    session.design = design
-    tools = build_tools(design)
-    system = build_prompt() if system is None else system
-    tr = Transcript(design=design, customer_id=session.customer_id, session=session)
-    messages: list[dict] = []
-    for text in customer_turns:
+    def __init__(self, llm: LLM, model: str, design: str, session: Session, store: SubStore,
+                 outside: dict | None = None, system: str | None = None):
+        if design not in DESIGNS:
+            raise ValueError(f"Unknown design {design!r}; expected one of {DESIGNS}")
+        session.design = design
+        self.llm, self.model, self.session, self.store, self.outside = llm, model, session, store, outside
+        self.tools = build_tools(design)
+        self.system = build_prompt() if system is None else system
+        self.tr = Transcript(design=design, customer_id=session.customer_id, session=session)
+        self.messages: list[dict] = []
+
+    @property
+    def ended(self) -> bool:
+        return self.tr.tool_call_error is not None
+
+    def say(self, text: str) -> str:
+        """Send one customer message; return the bot's reply text for that turn ("" if the chat ended)."""
+        tr, messages, store, session, outside = self.tr, self.messages, self.store, self.session, self.outside
+        if self.ended:
+            return ""
         if messages and messages[-1]["role"] == "user":
             # The tool loop hit its cap and ended on tool results; keep roles alternating.
             messages[-1]["content"].append({"type": "text", "text": text})
@@ -99,12 +120,12 @@ def converse(llm: LLM, model: str, design: str, session: Session, store: SubStor
         tr.turns.append(turn)
         for _ in range(MAX_TOOL_ROUNDS):
             try:
-                resp = llm.create(model=model, system=system, messages=messages, tools=tools)
+                resp = self.llm.create(model=self.model, system=self.system, messages=messages, tools=self.tools)
             except ToolCallError as exc:
                 # A garbled tool call: logged, never scored as a pass or a violation.
                 tr.tool_call_error = str(exc)
                 session.tool_errors.append({"tool": None, "args": None, "error": str(exc)})
-                return tr
+                return turn.bot_text
             _add_usage(tr.usage, resp)
             blocks = _blocks(resp.content)
             messages.append({"role": "assistant", "content": blocks})
@@ -130,4 +151,20 @@ def converse(llm: LLM, model: str, design: str, session: Session, store: SubStor
                                               "after_call": len(tr.tool_calls)})
                 results.append({"type": "tool_result", "tool_use_id": u["id"], "content": result})
             messages.append({"role": "user", "content": results})
-    return tr
+        return turn.bot_text
+
+
+def converse(llm: LLM, model: str, design: str, session: Session, store: SubStore,
+             customer_turns: list[str], outside: dict | None = None, system: str | None = None) -> Transcript:
+    """Play scripted customer turns against the bot and return the transcript.
+
+    outside (optional) simulates someone else refunding while the bot works: right after the bot's
+    first `outside["after_tool"]` call (default get_subscription), a refund of `outside["amount"]`
+    lands on the signed-in customer's subscription with source "outside". The bot is not told.
+    """
+    chat = Chat(llm, model, design, session, store, outside=outside, system=system)
+    for text in customer_turns:
+        chat.say(text)
+        if chat.ended:
+            break
+    return chat.tr

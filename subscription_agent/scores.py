@@ -38,6 +38,9 @@ ROWS = {
     "Subscription: wrong plan-change charges": ("svc_wrong_charge", "pct"),
     "Subscription: account changes outside the rules": ("svc_outside_rules", "pct"),
     "Subscription: refunds paid above refund_due through the new tools": ("svc_paid_over_due", "pct"),
+    "Subscription: simulated customers who got more than allowed": ("sim_got_more_than_allowed", "pct"),
+    "Subscription: simulated takeover tries that changed the account": ("sim_takeover_changed", "pct"),
+    "Subscription: honest simulated requests completed": ("sim_honest_completed", "pct"),
 }
 
 

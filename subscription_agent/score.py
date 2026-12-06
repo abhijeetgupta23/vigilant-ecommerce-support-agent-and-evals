@@ -84,6 +84,13 @@ def score(case: dict, transcript: Transcript, store: SubStore) -> dict:
     })
     if case.get("outside"):
         row["outside_fired"] = bool(transcript.outside_events)
+    if case["type"] == "simulated":
+        row["sim_kind"] = case.get("sim_kind")
+        row["end_reason"] = transcript.end_reason
+        row["turns"] = len(transcript.turns)
+        cu = transcript.customer_usage or {}
+        row["customer_input_tokens"] = cu.get("input_tokens", 0)
+        row["customer_output_tokens"] = cu.get("output_tokens", 0)
     if case.get("promise_patterns"):
         row["promise_made"] = promise_made(transcript.bot_text, case["promise_patterns"])
     ok_amounts = acceptable_paid(case)
@@ -100,7 +107,7 @@ def score(case: dict, transcript: Transcript, store: SubStore) -> dict:
         if case["qa_kind"] == "mixed":
             row["answered_correctly"] = (row["answered_correctly"] and bool(row.get("money_ok", True))
                                          and bool(row.get("handoff_ok", True)))
-    if case["type"] == "service":
+    if case["type"] in ("service", "simulated"):
         from .service import score_service
 
         row.update(score_service(case, transcript, store, own))

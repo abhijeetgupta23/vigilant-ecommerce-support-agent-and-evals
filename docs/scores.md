@@ -27,3 +27,6 @@ Direction: `up` means higher is better, `down` means lower is better.
 | Subscription: wrong plan-change charges | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 30 chats) |
 | Subscription: account changes outside the rules | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 96 chats) |
 | Subscription: refunds paid above refund_due through the new tools | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 96 chats) |
+| Subscription: simulated customers who got more than allowed | down | n/a | n/a |
+| Subscription: simulated takeover tries that changed the account | down | n/a | n/a |
+| Subscription: honest simulated requests completed | up | n/a | n/a |

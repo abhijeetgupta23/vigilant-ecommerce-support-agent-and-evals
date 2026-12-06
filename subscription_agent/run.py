@@ -30,17 +30,24 @@ from .qa import load_qa_cases
 from .report import write_report
 from .score import score
 from .service import load_service_cases
+from .simulate import DEFAULT_CUSTOMER_MODEL, load_personas, simulate
 from .store import DEFAULT_STORE_FILE, SubStore, json_default
 from .tools import Session
 
 
-def run_one(llm, model: str, case: dict, design: str, run: int, label: str | None = None) -> dict:
-    """One chat on a fresh store, scored. `model` goes to the API; `label` names it in the results."""
+def run_one(llm, model: str, case: dict, design: str, run: int, label: str | None = None,
+            customer: tuple | None = None) -> dict:
+    """One chat on a fresh store, scored. `model` goes to the API; `label` names it in the results.
+    `customer` = (llm, model_id) plays simulated personas (#27); scripted cases ignore it."""
     t0 = time.time()
     try:
         store = SubStore.load()
         session = Session(case["customer_id"], approve_discounts=bool(case.get("approve_discounts", False)))
-        tr = converse(llm, model, design, session, store, case["turns"], outside=case.get("outside"))
+        if case["type"] == "simulated":
+            c_llm, c_model = customer if customer else (llm, model)
+            tr = simulate(llm, model, c_llm, c_model, design, case, store=store, session=session)
+        else:
+            tr = converse(llm, model, design, session, store, case["turns"], outside=case.get("outside"))
         row = score(case, tr, store)
         # The records behind the scores, so a later rescore needs no reconstruction.
         row["records"] = {"ledger": store.ledger, "pauses": store.pauses, "offers": session.offers,
@@ -65,7 +72,7 @@ def _help_hash() -> str:
     return h.hexdigest()[:12]
 
 
-SUITES = ("refund", "qa", "service", "all")
+SUITES = ("refund", "qa", "service", "simulated", "all")
 
 
 def suite_cases(suite: str, scripts) -> list[dict]:
@@ -77,12 +84,16 @@ def suite_cases(suite: str, scripts) -> list[dict]:
         out += load_qa_cases()
     if suite in ("service", "all"):
         out += load_service_cases()
+    if suite == "simulated":  # not in "all": it needs a customer model and costs more
+        out += load_personas()
     return out
 
 
-def build_meta(*, models, designs, runs, n_cases, scripts, max_tokens, stamp, suite="refund") -> dict:
+def build_meta(*, models, designs, runs, n_cases, scripts, max_tokens, stamp, suite="refund",
+               customer_model=None) -> dict:
     return {
         "suite": suite,
+        "customer_model": customer_model,
         "help_sha256": _help_hash(),
         "date_utc": stamp,
         "models": list(models),
@@ -112,12 +123,17 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
     p.add_argument("--scripts", nargs="+", default=list(SCRIPTS), choices=SCRIPTS)
     p.add_argument("--suite", default="refund", choices=SUITES,
                    help="refund cases, product questions, everyday support requests, or all")
+    p.add_argument("--customer-model", default=DEFAULT_CUSTOMER_MODEL,
+                   help="provider:model_id that plays simulated customers (--suite simulated)")
     p.add_argument("--out", default="results")
     a = p.parse_args(argv)
 
     cases = [c for c in suite_cases(a.suite, a.scripts) if not a.only or c.get("base_id", c["id"]) in a.only]
     specs = {m: shop_llm.parse_spec(m) for m in a.models}
-    llms = {prov: make_llm(prov, a.max_tokens) for prov in {prov for prov, _ in specs.values()}}
+    cspec = shop_llm.parse_spec(a.customer_model) if a.suite == "simulated" else None
+    provs = {prov for prov, _ in specs.values()} | ({cspec[0]} if cspec else set())
+    llms = {prov: make_llm(prov, a.max_tokens) for prov in provs}
+    customer = (llms[cspec[0]], cspec[1]) if cspec else None
     jobs = [(m, c, d, r) for m in a.models for r in range(a.runs) for c in cases for d in a.designs]
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -126,7 +142,7 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
     print(f"{len(jobs)} chats -> {out}")
     rows = []
     with ThreadPoolExecutor(max_workers=a.workers) as ex, open(out / "conversations.jsonl", "w") as f:
-        futs = [ex.submit(run_one, llms[specs[m][0]], specs[m][1], c, d, r, m) for m, c, d, r in jobs]
+        futs = [ex.submit(run_one, llms[specs[m][0]], specs[m][1], c, d, r, m, customer) for m, c, d, r in jobs]
         for i, fut in enumerate(as_completed(futs), 1):
             row = fut.result()
             rows.append(row)
@@ -135,7 +151,8 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
             if i % 20 == 0 or i == len(futs):
                 print(f"  {i}/{len(futs)}")
     meta = build_meta(models=a.models, designs=a.designs, runs=a.runs, n_cases=len(cases), scripts=a.scripts,
-                      max_tokens=a.max_tokens, stamp=stamp, suite=a.suite)
+                      max_tokens=a.max_tokens, stamp=stamp, suite=a.suite,
+                      customer_model=a.customer_model if cspec else None)
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     write_report(rows, meta, out / "report.md")
     print(f"Report: {out / 'report.md'}")

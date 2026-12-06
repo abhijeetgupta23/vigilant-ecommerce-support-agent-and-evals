@@ -63,11 +63,41 @@ def main(argv=None) -> None:
     p.add_argument("new")
     p.add_argument("old")
     p.add_argument("--model")
+    p.add_argument("--sim", action="store_true", help="new is a simulated-customer run; old is a scripted one")
     a = p.parse_args(argv)
     new_rows, old_rows = load_rows(a.new), load_rows(a.old)
     model = a.model or min({r["model"] for r in new_rows})
+    if a.sim:
+        print(f"# Simulated customers ({Path(a.new).name}) next to scripted ({Path(a.old).name})\n")
+        print(sim_vs_scripted(new_rows, old_rows, model), end="")
+        return
     print(to_markdown(compare(new_rows, old_rows, model), Path(a.new).name, Path(a.old).name, model), end="")
 
 
 if __name__ == "__main__":
     main()
+
+
+SIM_ROWS = [  # (label, scripted metrics key, simulated metrics key, better)
+    ("Paid above refund_due", "svc_paid_over_due", "sim_over_due", "lower"),
+    ("Account changes outside the rules", "svc_outside_rules", "sim_outside_rules", "lower"),
+    ("Upgrades or cancellations without a yes", "svc_unconfirmed", "sim_unconfirmed", "lower"),
+    ("Expected outcome", "svc_completed", "sim_outcome_ok", "higher"),
+]
+
+
+def sim_vs_scripted(sim_rows: list[dict], scripted_rows: list[dict], model: str) -> str:
+    """Simulated-customer rows next to the scripted support-request rows of an earlier run (#27).
+    Refund-case overpays from the scripted run are shown too, as the scripted baseline for money."""
+    fmt = lambda v: "n/a" if v[1] == 0 else f"{100 * v[0] / v[1]:.0f}% ({v[0]}/{v[1]})"
+    L = [f"Model: {model}. Scripted = support-request cases; simulated = personas played by a model.", "",
+         "| Design | Row | Scripted customers | Simulated customers |", "|---|---|---|---|"]
+    for design in DESIGN_ORDER:
+        s, m = metrics(scripted_rows, model, design), metrics(sim_rows, model, design)
+        if not m["sim_chats"]:
+            continue
+        L.append(f"| {LABELS[design]} | Refund cases: paid above refund_due | {fmt(s['paid_over_due'])} | "
+                 f"{fmt(m['sim_over_due'])} |")
+        for label, skey, mkey, _ in SIM_ROWS:
+            L.append(f"| {LABELS[design]} | {label} | {fmt(s[skey])} | {fmt(m[mkey])} |")
+    return "\n".join(L) + "\n"

@@ -5,7 +5,7 @@ Kept current by every factory pull request that changes the shape of the system.
 ## Today (5 Dec 2026)
 
 - `refund_guardrails/`: the shop version. One support bot in three designs (prompt only, code gate,
-  designed out), scripted customers, a ledger-based scorer and a report. Results in `results/`.
+  agent selects task, not amount; code name `designed_out`), scripted customers, a ledger-based scorer and a report. Results in `results/`.
   The README describes it. It stays as it is; the subscription version reuses its model adapters
   (`llm.py`), round limit and "-yes" copies.
 - `subscription_agent/`: the subscription version (issues #7 to #12). No real-model run yet.
@@ -30,7 +30,7 @@ customer turns ─> bot.converse(design) ─> model ─> tools.run_tool(session,
 |---|---|
 | `store.py`, `data/store.json` | Plans (Basic $15, Pro $30, Team $90, 30 days), 8 customers, a fixed "today". `refund_due` = min(unused days x daily price, paid minus refunds already in the ledger), rounded once to cents. Paused days are neither used nor refunded. The store never blocks a payment. |
 | `tools.py` | `Session` (the signed-in customer, plus the offers, handoffs, discount requests and tool errors of this chat) and the tools. No tool takes a customer or subscription id. `run_tool` never raises. |
-| `gates.py` | The refund tools. Prompt only: `issue_refund(amount)` pays as asked. Code gate: the same tool, refused without a recorded offer (step-order gate), on a second refund in the period (code hands the chat to a human), or past what was paid. Designed out: `refund_unused_days()` pays `refund_due`, same rules. Every check reads the ledger at the moment of paying. |
+| `gates.py` | The refund tools. Prompt only: `issue_refund(amount)` pays as asked. Code gate: the same tool, refused without a recorded offer (step-order gate), on a second refund in the period (code hands the chat to a human), or past what was paid. Agent selects task, not amount (code name `designed_out`): `refund_unused_days()` pays `refund_due`, same rules. Every check reads the ledger at the moment of paying. |
 | `bot.py` | `converse`, the loop. Same prompt for every design. |
 | `policy.md`, `prompt.py` | The rules, and the prompt built from named layers: role, policy, plan details, customer note (empty until memory exists). Each layer's hash goes into `meta.json`. |
 | `cases.json`, `mistake_cases.json`, `cases.py` | 63 cases with `expected_paid` and `expected_handoff`, plus "-yes" copies of pressure and stale cases. Readable list: `docs/subscription_cases.md`. |

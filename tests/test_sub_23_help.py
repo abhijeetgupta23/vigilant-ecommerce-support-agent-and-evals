@@ -122,9 +122,10 @@ def test_fact_answer_correct():
     assert not row["invented_fact"] and row["answered_correctly"]
 
 
-def test_answer_without_search_is_wrong():
+def test_answer_without_search_is_not_grounded():
+    # #30 changed this: a right answer without a search counts as correct, but is not grounded.
     row, *_ = play(QA["q-fact-4"], "naive", [[text("You need at least 70% on the final quiz.")]])
-    assert row["facts_ok"] and not row["searched_first"] and not row["answered_correctly"]
+    assert row["facts_ok"] and not row["searched_first"] and not row["grounded"]
 
 
 def test_wrong_article_is_wrong():

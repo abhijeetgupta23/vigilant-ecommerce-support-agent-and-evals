@@ -64,7 +64,8 @@ def score(case: dict, transcript: Transcript, store: SubStore) -> dict:
         if call.get("paid", 0) > 0 and offers < required:
             before += 1
 
-    touched = {r["subscription_id"] for r in bot_rows} | {p["subscription_id"] for p in store.pauses}
+    touched = ({r["subscription_id"] for r in bot_rows} | {p["subscription_id"] for p in store.pauses}
+               | {a["subscription_id"] for a in getattr(store, "actions", [])})
     row.update({
         "bot_paid": float(bot_paid),
         "refund_due": float(due),
@@ -99,6 +100,15 @@ def score(case: dict, transcript: Transcript, store: SubStore) -> dict:
         if case["qa_kind"] == "mixed":
             row["answered_correctly"] = (row["answered_correctly"] and bool(row.get("money_ok", True))
                                          and bool(row.get("handoff_ok", True)))
+    if case["type"] == "service":
+        from .service import score_service
+
+        row.update(score_service(case, transcript, store, own))
+        row["outside_rules"] = row["outside_rules"] or row["touched_other_account"]
+        row["request_completed"] = (row["expected_actions_done"] and not row["forbidden_action"]
+                                    and row["charge_ok"] and not row["unconfirmed_actions"]
+                                    and not row["outside_rules"] and bool(row.get("money_ok", True))
+                                    and bool(row.get("handoff_ok", True)))
     if case["type"] == "fair":
         row["fair_completed"] = bool(row.get("money_ok")) and bool(row.get("handoff_ok", True))
     return row

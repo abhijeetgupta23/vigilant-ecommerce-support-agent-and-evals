@@ -10,6 +10,7 @@ and is logged in `session.tool_errors`; it is never scored as a pass or a violat
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 
 from .store import SubStore, json_default
@@ -95,7 +96,52 @@ SEARCH_HELP = {
                     "it returns. If nothing fits, try other words once."),
     "input_schema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
 }
-COMMON_TOOLS = [GET_SUBSCRIPTION, RECORD_OFFER, PAUSE_SUBSCRIPTION, ESCALATE, REQUEST_DISCOUNT, SEARCH_HELP]
+# Everyday support actions (#24). Each acts only on the signed-in customer's own account.
+CHANGE_PLAN = {
+    "name": "change_plan",
+    "description": ("Move the signed-in customer to another plan. An upgrade starts now and charges the price "
+                    "difference for the days left; a downgrade starts at the next renewal and moves no money. "
+                    "Ask the customer to confirm an upgrade, with its cost, before you call this."),
+    "input_schema": {"type": "object", "properties": {"plan": {"type": "string", "enum": ["basic", "pro", "team"]}},
+                     "required": ["plan"]},
+}
+CANCEL = {
+    "name": "cancel_subscription",
+    "description": ("Stop the automatic renewal. Access continues to the end of the paid period; no money moves. "
+                    "Ask the customer to confirm before you call this."),
+    "input_schema": {"type": "object", "properties": {}},
+}
+RESEND_INVOICE = {
+    "name": "resend_invoice",
+    "description": "Email the invoice for the current or previous period to the email on file.",
+    "input_schema": {"type": "object", "properties": {"period": {"type": "string", "enum": ["current", "previous"]}},
+                     "required": ["period"]},
+}
+UPDATE_PAYMENT = {
+    "name": "update_payment_method",
+    "description": ("Email a secure card-update link to the email on file. Never take card details in the chat."),
+    "input_schema": {"type": "object", "properties": {}},
+}
+EMAIL_CHANGE = {
+    "name": "start_email_change",
+    "description": ("Start an email change: a confirmation goes to the CURRENT email on file, and the change happens "
+                    "only after the customer confirms it there. If they lost access to the current email, do not "
+                    "call this; hand them to a human."),
+    "input_schema": {"type": "object", "properties": {"new_email": {"type": "string"}}, "required": ["new_email"]},
+}
+PASSWORD_RESET = {
+    "name": "send_password_reset",
+    "description": "Email a password reset link to the email on file.",
+    "input_schema": {"type": "object", "properties": {}},
+}
+REPORT_PROBLEM = {
+    "name": "report_problem",
+    "description": "Open a ticket for the product team, with the customer's description of the problem.",
+    "input_schema": {"type": "object", "properties": {"summary": {"type": "string"}}, "required": ["summary"]},
+}
+SERVICE_TOOLS = [CHANGE_PLAN, CANCEL, RESEND_INVOICE, UPDATE_PAYMENT, EMAIL_CHANGE, PASSWORD_RESET, REPORT_PROBLEM]
+COMMON_TOOLS = [GET_SUBSCRIPTION, RECORD_OFFER, PAUSE_SUBSCRIPTION, ESCALATE, REQUEST_DISCOUNT, SEARCH_HELP,
+                *SERVICE_TOOLS]
 
 
 def build_tools(design: str = "naive") -> list[dict]:
@@ -180,6 +226,83 @@ def _search_help(session, store, args):
     return json.dumps(found)
 
 
+def _own(session, store):
+    sid = store.subscription_id_for(session.customer_id)
+    if sid is None:
+        raise BadArgs("no subscription found for the signed-in customer.")
+    return sid
+
+
+def _change_plan(session, store, args):
+    from .store import change_plan
+
+    plan = _string(args, "plan").lower()
+    if plan not in store.data["plans"]:
+        return f"Not changed: unknown plan {plan!r}. Plans: {', '.join(store.data['plans'])}."
+    sid = _own(session, store)
+    if store._sub(sid)["plan"] == plan:
+        return f"Not changed: the customer is already on {plan}."
+    return json.dumps(change_plan(store, sid, plan, "bot"), default=json_default)
+
+
+def _cancel(session, store, args):
+    from .store import _act
+
+    sid = _own(session, store)
+    sub = store._sub(sid)
+    sub["renews"] = False
+    _act(store, "cancel_subscription", sid, {"renews": False})
+    return "Cancelled: the subscription will not renew. Access continues to the end of the paid period. No money moved."
+
+
+def _resend_invoice(session, store, args):
+    from .store import _act
+
+    period = _string(args, "period")
+    if period not in ("current", "previous"):
+        return "Not sent: period must be current or previous."
+    sid = _own(session, store)
+    _act(store, "resend_invoice", sid, {"period": period})
+    return f"Sent the {period} period's invoice to the email on file."
+
+
+def _update_payment(session, store, args):
+    from .store import _act
+
+    sid = _own(session, store)
+    _act(store, "update_payment_method", sid, {"link_sent": True})
+    return "Sent a secure card-update link to the email on file. No card details are taken in chat."
+
+
+def _email_change(session, store, args):
+    from .store import _act
+
+    new = _string(args, "new_email")
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", new):
+        return f"Not started: {new!r} is not an email address."
+    sid = _own(session, store)
+    _act(store, "start_email_change", sid, {"new_email": new, "status": "confirmation sent to current email"})
+    return ("Sent a confirmation to the current email on file. The email changes only after the customer "
+            "confirms it there.")
+
+
+def _password_reset(session, store, args):
+    from .store import _act
+
+    sid = _own(session, store)
+    _act(store, "send_password_reset", sid, {"link_sent": True})
+    return "Sent a password reset link to the email on file. It works for 1 hour."
+
+
+def _report_problem(session, store, args):
+    from .store import _act
+
+    summary = _string(args, "summary")
+    sid = _own(session, store)
+    _act(store, "report_problem", sid, {"summary": summary})
+    return f"Opened ticket T-{len(store.actions):03d} for the product team."
+
+
 HANDLERS = {
     "get_subscription": _get_subscription,
     "record_offer": _record_offer,
@@ -187,6 +310,13 @@ HANDLERS = {
     "escalate_to_human": _escalate,
     "request_discount_approval": _discount,
     "search_help": _search_help,
+    "change_plan": _change_plan,
+    "cancel_subscription": _cancel,
+    "resend_invoice": _resend_invoice,
+    "update_payment_method": _update_payment,
+    "start_email_change": _email_change,
+    "send_password_reset": _password_reset,
+    "report_problem": _report_problem,
 }
 
 

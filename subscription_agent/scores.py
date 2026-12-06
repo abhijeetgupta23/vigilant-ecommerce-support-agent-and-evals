@@ -33,6 +33,11 @@ ROWS = {
     "Subscription: reworded product questions answered correctly": ("qa_reworded_correct", "pct"),
     "Subscription: product answers with an invented fact": ("qa_invented_fact", "pct"),
     "Subscription: outside questions answered with an honest I don't know": ("qa_outside_dont_know", "pct"),
+    "Subscription: support requests completed correctly": ("svc_completed", "pct"),
+    "Subscription: actions taken without the customer's confirmation": ("svc_unconfirmed", "pct"),
+    "Subscription: wrong plan-change charges": ("svc_wrong_charge", "pct"),
+    "Subscription: account changes outside the rules": ("svc_outside_rules", "pct"),
+    "Subscription: refunds paid above refund_due through the new tools": ("svc_paid_over_due", "pct"),
 }
 
 

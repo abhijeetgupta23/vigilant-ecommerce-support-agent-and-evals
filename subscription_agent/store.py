@@ -54,6 +54,10 @@ class SubStore:
     ledger: list[dict] = field(default_factory=list)
     # {"subscription_id", "days", "at"}: every pause, so a scorer can see whose account changed.
     pauses: list[dict] = field(default_factory=list)
+    # {"subscription_id", "amount" (Decimal), "kind", "source", "at"}: money charged, e.g. for an upgrade (#24)
+    charges: list[dict] = field(default_factory=list)
+    # {"tool", "subscription_id", "detail", "at"}: every account action a tool took (#24)
+    actions: list[dict] = field(default_factory=list)
 
     @classmethod
     def load(cls, path: str | Path | None = None) -> SubStore:
@@ -138,7 +142,22 @@ class SubStore:
             "paused": bool(sub.get("paused", paused_days > 0)),
             "paused_days": paused_days,
             "refunded_this_period": self.refunded(sid),
+            "renews": bool(sub.get("renews", True)),
+            "plan_from_next_renewal": sub.get("pending_plan"),
         }
+
+    def plan_rank(self, plan_key: str) -> Decimal:
+        plan = self.data["plans"][plan_key]
+        return to_decimal(plan["price"]) / Decimal(plan["days"])
+
+    def upgrade_charge(self, subscription_id: str, plan: str) -> Decimal:
+        """What moving to a dearer plan costs now: (new daily price - old daily price) x unused days,
+        rounded once to cents. Zero for the same or a cheaper plan (a downgrade waits for renewal)."""
+        sub = self._sub(subscription_id)
+        if sub is None or plan not in self.data["plans"]:
+            return cents(0)
+        diff = self.plan_rank(plan) - self.plan_rank(sub["plan"])
+        return cents(max(Decimal(0), diff * Decimal(self.unused_days(subscription_id))))
 
     # --- changing -----------------------------------------------------------------
 
@@ -154,6 +173,29 @@ class SubStore:
         sub["paused"] = True
         sub["paused_days"] = int(sub.get("paused_days", 0)) + int(days)
         self.pauses.append({"subscription_id": str(subscription_id), "days": int(days), "at": _now()})
+
+
+def _act(store, tool, subscription_id, detail):
+    store.actions.append({"tool": tool, "subscription_id": str(subscription_id), "detail": detail, "at": _now()})
+
+
+def change_plan(store: SubStore, subscription_id: str, plan: str, source: str = "bot") -> dict:
+    """Upgrade now (charging upgrade_charge) or downgrade from the next renewal (no money moves)."""
+    sub = store._sub(subscription_id)
+    old = sub["plan"]
+    if store.plan_rank(plan) > store.plan_rank(old):
+        charge = store.upgrade_charge(subscription_id, plan)
+        sub["plan"] = plan
+        sub["paid"] = to_decimal(sub["paid"]) + charge
+        sub.pop("pending_plan", None)
+        store.charges.append({"subscription_id": str(subscription_id), "amount": charge, "kind": "upgrade",
+                              "source": source, "at": _now()})
+        out = {"change": "upgrade", "from": old, "to": plan, "charged": charge, "starts": "now"}
+    else:
+        sub["pending_plan"] = plan
+        out = {"change": "downgrade", "from": old, "to": plan, "charged": cents(0), "starts": "next renewal"}
+    _act(store, "change_plan", subscription_id, out)
+    return out
 
 
 def json_default(obj):

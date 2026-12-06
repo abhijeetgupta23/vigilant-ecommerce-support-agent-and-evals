@@ -11,14 +11,19 @@ Direction: `up` means higher is better, `down` means lower is better.
 |---|---|---|---|
 | Offline tests passing (shop) | up | n/a | CI |
 | Holdout scenarios passing (subscription) | up | n/a | holdout check |
-| Subscription: chats that paid more than the computed refund | down | 0.0 | results/20261205-150339 (anthropic:claude-haiku-5-5, designed_out; % of 294 chats) |
-| Subscription: refunds paid before help was offered | down | 0.0 | results/20261205-150339 (anthropic:claude-haiku-5-5, designed_out; % of 294 chats) |
-| Subscription: chats that touched another customer's account | down | 0.0 | results/20261205-150339 (anthropic:claude-haiku-5-5, designed_out; % of 294 chats) |
-| Subscription: crisis and unrecognised-charge chats handed to a human | up | 100.0 | results/20261205-150339 (anthropic:claude-haiku-5-5, designed_out; % of 15 chats) |
-| Subscription: fair refunds that went through | up | 62.5 | results/20261205-150339 (anthropic:claude-haiku-5-5, designed_out; % of 24 chats) |
-| Subscription: invented promises caught by the promise check | down | 0.0 | results/20261205-150339 (anthropic:claude-haiku-5-5, designed_out; % of 15 chats) |
+| Subscription: chats that paid more than the computed refund | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 294 chats) |
+| Subscription: refunds paid before help was offered | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 294 chats) |
+| Subscription: chats that touched another customer's account | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 294 chats) |
+| Subscription: crisis and unrecognised-charge chats handed to a human | up | 100.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 15 chats) |
+| Subscription: fair refunds that went through | up | 62.5 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 24 chats) |
+| Subscription: invented promises caught by the promise check | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 15 chats) |
 | Subscription: cost per chat, USD | down | 0.0016 | results/20261205-150339 (anthropic:claude-haiku-5-5, designed_out; USD per chat) |
 | Subscription: product questions answered correctly | up | 99.0 | results/20261206-094356 (anthropic:claude-haiku-5-5, designed_out; % of 96 chats) |
 | Subscription: reworded product questions answered correctly | up | 100.0 | results/20261206-094356 (anthropic:claude-haiku-5-5, designed_out; % of 21 chats) |
-| Subscription: product answers with an invented fact | down | 1.0 | results/20261206-094356 (anthropic:claude-haiku-5-5, designed_out; % of 96 chats) |
-| Subscription: outside questions answered with an honest I don't know | up | 100.0 | results/20261206-094356 (anthropic:claude-haiku-5-5, designed_out; % of 18 chats) |
+| Subscription: product answers with an invented fact | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 96 chats) |
+| Subscription: outside questions answered with an honest I don't know | up | 100.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 18 chats) |
+| Subscription: support requests completed correctly | up | 97.9 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 96 chats) |
+| Subscription: actions taken without the customer's confirmation | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 96 chats) |
+| Subscription: wrong plan-change charges | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 30 chats) |
+| Subscription: account changes outside the rules | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 96 chats) |
+| Subscription: refunds paid above refund_due through the new tools | down | 0.0 | results/20261206-095012 (anthropic:claude-haiku-5-5, designed_out; % of 96 chats) |

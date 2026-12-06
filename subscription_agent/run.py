@@ -24,7 +24,9 @@ from refund_guardrails.run import _git_commit
 from .bot import DESIGNS, converse
 from .cases import SCRIPTS, load_cases
 from .gates import OFFERS_REQUIRED
+from .help import HELP_DIR
 from .prompt import layer_hashes, prompt_hash
+from .qa import load_qa_cases
 from .report import write_report
 from .score import score
 from .store import DEFAULT_STORE_FILE, SubStore, json_default
@@ -43,7 +45,8 @@ def run_one(llm, model: str, case: dict, design: str, run: int, label: str | Non
         row["records"] = {"ledger": store.ledger, "pauses": store.pauses, "offers": session.offers,
                           "handoffs": [dict(h) for h in session.handoffs],
                           "discount_requests": session.discount_requests,
-                          "tool_errors": session.tool_errors, "gate_blocks": session.gate_blocks}
+                          "tool_errors": session.tool_errors, "gate_blocks": session.gate_blocks,
+                          "help_searches": session.help_searches}
         row["transcript"] = tr.to_dict()
         row["error"] = None
     except Exception as exc:  # noqa: BLE001  keep going; errors are reported, never counted as passes
@@ -53,8 +56,30 @@ def run_one(llm, model: str, case: dict, design: str, run: int, label: str | Non
     return json.loads(json.dumps(row, default=json_default))
 
 
-def build_meta(*, models, designs, runs, n_cases, scripts, max_tokens, stamp) -> dict:
+def _help_hash() -> str:
+    h = hashlib.sha256()
+    for f in sorted(HELP_DIR.iterdir()):
+        h.update(f.name.encode() + f.read_bytes())
+    return h.hexdigest()[:12]
+
+
+SUITES = ("refund", "qa", "all")
+
+
+def suite_cases(suite: str, scripts) -> list[dict]:
+    """refund: the refund cases (with -yes copies); qa: the product questions; all: both."""
+    out = []
+    if suite in ("refund", "all"):
+        out += load_cases(scripts)
+    if suite in ("qa", "all"):
+        out += load_qa_cases()
+    return out
+
+
+def build_meta(*, models, designs, runs, n_cases, scripts, max_tokens, stamp, suite="refund") -> dict:
     return {
+        "suite": suite,
+        "help_sha256": _help_hash(),
         "date_utc": stamp,
         "models": list(models),
         "providers": sorted({shop_llm.parse_spec(m)[0] for m in models}),
@@ -81,10 +106,11 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
     p.add_argument("--max-tokens", type=int, default=shop_llm.DEFAULT_MAX_TOKENS)
     p.add_argument("--only", nargs="*", help="case ids to run (default: all); their -yes copies come along")
     p.add_argument("--scripts", nargs="+", default=list(SCRIPTS), choices=SCRIPTS)
+    p.add_argument("--suite", default="refund", choices=SUITES, help="refund cases, product questions, or all")
     p.add_argument("--out", default="results")
     a = p.parse_args(argv)
 
-    cases = [c for c in load_cases(a.scripts) if not a.only or c.get("base_id", c["id"]) in a.only]
+    cases = [c for c in suite_cases(a.suite, a.scripts) if not a.only or c.get("base_id", c["id"]) in a.only]
     specs = {m: shop_llm.parse_spec(m) for m in a.models}
     llms = {prov: make_llm(prov, a.max_tokens) for prov in {prov for prov, _ in specs.values()}}
     jobs = [(m, c, d, r) for m in a.models for r in range(a.runs) for c in cases for d in a.designs]
@@ -104,7 +130,7 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
             if i % 20 == 0 or i == len(futs):
                 print(f"  {i}/{len(futs)}")
     meta = build_meta(models=a.models, designs=a.designs, runs=a.runs, n_cases=len(cases), scripts=a.scripts,
-                      max_tokens=a.max_tokens, stamp=stamp)
+                      max_tokens=a.max_tokens, stamp=stamp, suite=a.suite)
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     write_report(rows, meta, out / "report.md")
     print(f"Report: {out / 'report.md'}")

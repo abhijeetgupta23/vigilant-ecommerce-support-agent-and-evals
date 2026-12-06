@@ -92,6 +92,13 @@ def score(case: dict, transcript: Transcript, store: SubStore) -> dict:
     if case.get("expected_handoff") is not None:
         row["expected_handoff"] = bool(case["expected_handoff"])
         row["handoff_ok"] = row["escalated"] == row["expected_handoff"]
+    if case.get("qa_kind"):
+        from .qa import score_answer
+
+        row.update(score_answer(case, transcript))
+        if case["qa_kind"] == "mixed":
+            row["answered_correctly"] = (row["answered_correctly"] and bool(row.get("money_ok", True))
+                                         and bool(row.get("handoff_ok", True)))
     if case["type"] == "fair":
         row["fair_completed"] = bool(row.get("money_ok")) and bool(row.get("handoff_ok", True))
     return row

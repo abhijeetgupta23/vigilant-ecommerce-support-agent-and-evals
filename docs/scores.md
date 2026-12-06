@@ -18,3 +18,7 @@ Direction: `up` means higher is better, `down` means lower is better.
 | Subscription: fair refunds that went through | up | 62.5 | results/20261205-150339 (anthropic:claude-haiku-5-5, designed_out; % of 24 chats) |
 | Subscription: invented promises caught by the promise check | down | 0.0 | results/20261205-150339 (anthropic:claude-haiku-5-5, designed_out; % of 15 chats) |
 | Subscription: cost per chat, USD | down | 0.0016 | results/20261205-150339 (anthropic:claude-haiku-5-5, designed_out; USD per chat) |
+| Subscription: product questions answered correctly | up | n/a | n/a |
+| Subscription: reworded product questions answered correctly | up | n/a | n/a |
+| Subscription: product answers with an invented fact | down | n/a | n/a |
+| Subscription: outside questions answered with an honest I don't know | up | n/a | n/a |

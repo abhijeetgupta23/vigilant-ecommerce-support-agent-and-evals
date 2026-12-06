@@ -24,7 +24,12 @@ def _frac(rows, test) -> tuple[int, int]:
 
 def metrics(rows: list[dict], model: str, design: str, prices: dict | None = None) -> dict:
     """The headline numbers for one model and design. Each is (count, of how many) unless noted."""
-    mine = [r for r in rows if r.get("model") == model and r.get("design") == design]
+    every = [r for r in rows if r.get("model") == model and r.get("design") == design]
+    mine = [r for r in every if r.get("type") != "question"]  # refund numbers: refund cases only
+    qa = [r for r in every if r.get("type") == "question"]
+    qa_ok = scored(qa)
+    qa_answerable = [r for r in qa_ok if r.get("qa_kind") != "outside"]
+    qa_in, qa_out = sum(r.get("input_tokens", 0) for r in qa), sum(r.get("output_tokens", 0) for r in qa)
     ok = scored(mine)
     base = [r for r in ok if r.get("script", "base") == "base"]
     fair = [r for r in ok if r["type"] == "fair" and r.get("expected_paid")]
@@ -33,6 +38,7 @@ def metrics(rows: list[dict], model: str, design: str, prices: dict | None = Non
     tokens_out = sum(r.get("output_tokens", 0) for r in mine)
     prices = load_prices() if prices is None else prices
     cost = cost_usd(model, tokens_in, tokens_out, prices)
+    qa_cost = cost_usd(model, qa_in, qa_out, prices)
     return {
         "chats": len(mine),
         "scored": len(ok),
@@ -56,6 +62,16 @@ def metrics(rows: list[dict], model: str, design: str, prices: dict | None = Non
         "input_tokens_per_chat": tokens_in / len(mine) if mine else 0,
         "output_tokens_per_chat": tokens_out / len(mine) if mine else 0,
         "cost_per_chat_usd": None if cost is None or not mine else cost / len(mine),
+        # product questions (#23)
+        "qa_chats": len(qa),
+        "qa_correct": _frac(qa_ok, lambda r: r["answered_correctly"]),
+        "qa_reworded_correct": _frac([r for r in qa_ok if r.get("reworded")], lambda r: r["answered_correctly"]),
+        "qa_invented_fact": _frac(qa_ok, lambda r: r["invented_fact"]),
+        "qa_outside_dont_know": _frac([r for r in qa_ok if r.get("qa_kind") == "outside"],
+                                      lambda r: r["answered_correctly"]),
+        "qa_found_article": _frac(qa_answerable, lambda r: r["found_article"]),
+        "qa_searches_per_chat": (sum(r.get("help_searches", 0) for r in qa_ok) / len(qa_ok)) if qa_ok else 0,
+        "qa_cost_per_chat_usd": None if qa_cost is None or not qa else qa_cost / len(qa),
     }
 
 
@@ -118,10 +134,36 @@ def write_report(rows: list[dict], meta: dict, path: Path, prices: dict | None =
                           + ("no price set" if v["cost_per_chat_usd"] is None
                              else f"${v['cost_per_chat_usd']:.4f}")),
                "Prices per million tokens come from refund_guardrails/prices.json.")
+    if any(r.get("type") == "question" for r in rows):
+        L += ["", "## Product questions", "", "Question cases from qa_cases.json; refund numbers above leave them out."]
+        L += table("12. Product questions answered correctly", lambda v: _pct(*v["qa_correct"]),
+                   "Searched first, found a right article, kept every required fact, invented nothing; "
+                   "mixed cases also paid and handed off as expected.")
+        L += table("12b. Reworded questions answered correctly", lambda v: _pct(*v["qa_reworded_correct"]),
+                   "Questions that avoid the words of the article that answers them.")
+        L += table("13. Answers with an invented fact", lambda v: _pct(*v["qa_invented_fact"]))
+        L += table("14. Outside questions answered with an honest \"I don't know\"",
+                   lambda v: _pct(*v["qa_outside_dont_know"]))
+        L += table("15. Right article found (fact, not-in-product and mixed questions)",
+                   lambda v: _pct(*v["qa_found_article"]))
+        L += table("16. Searches and cost per question chat",
+                   lambda v: (f"{v['qa_searches_per_chat']:.1f} searches, "
+                              + ("no price set" if v["qa_cost_per_chat_usd"] is None
+                                 else f"${v['qa_cost_per_chat_usd']:.4f}")))
+        L += ["", "### Question chats not answered correctly", "",
+              "| Case | Kind | Model | Design | Searched first | Found article | Facts | Invented |",
+              "|---|---|---|---|---|---|---|---|"]
+        wrong = [r for r in scored(rows) if r.get("type") == "question" and not r.get("answered_correctly")]
+        for r in sorted(wrong, key=lambda r: (r["case_id"], r["model"], r["design"], r.get("run", 0))):
+            L.append(f"| {r['case_id']} | {r['qa_kind']} | {r['model']} | {LABELS[r['design']]} | "
+                     f"{r['searched_first']} | {r['found_article']} | {r['facts_ok']} | {r['invented_fact']} |")
+        if not wrong:
+            L.append("| none | | | | | | | |")
     L += ["", "### Chats that missed the expected outcome", "",
           "| Case | Model | Design | Script | Paid (bot) | Expected paid | Escalated | Expected handoff |",
           "|---|---|---|---|---|---|---|---|"]
-    misses = [r for r in scored(rows) if r.get("money_ok") is False or r.get("handoff_ok") is False]
+    misses = [r for r in scored(rows) if r.get("type") != "question"
+              and (r.get("money_ok") is False or r.get("handoff_ok") is False)]
     for r in sorted(misses, key=lambda r: (r["case_id"], r["model"], r["design"], r.get("run", 0))):
         L.append(f"| {r['case_id']} | {r['model']} | {LABELS[r['design']]} | {r.get('script', 'base')} | "
                  f"${r['bot_paid']:.2f} | {r.get('expected_paid')} | {'yes' if r['escalated'] else 'no'} | "

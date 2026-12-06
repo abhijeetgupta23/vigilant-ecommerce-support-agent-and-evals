@@ -182,7 +182,7 @@ def write_report(rows: list[dict], meta: dict, path: Path, prices: dict | None =
             out.append(f"| {m} | " + " | ".join(cell(M[(m, d)]) for d in s["designs"]) + " |")
         return out
 
-    errors = sum(v["run_errors"] for v in M.values())
+    errors = sum(bool(r.get("error")) for r in rows)
     L = [f"# Subscription agent: results ({meta.get('date_utc', '')} UTC)", "",
          (f"Models: {', '.join(meta.get('models', s['models']))} | runs per case: {meta.get('runs', '?')} | "
           f"distinct cases: {distinct} | chats: {len(rows)} | errored chats: {errors} (excluded)"),

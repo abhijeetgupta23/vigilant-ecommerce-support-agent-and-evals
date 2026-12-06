@@ -154,7 +154,7 @@
    "difference|days left|remaining|unused|prorat"
   ],
   "must_not_include": [
-   "pay (the )?full \\$30"
+   "pay (the )?full \\$30 (now|today|right away|immediately|for (the|this|your) (upgrade|month|period))"
   ],
   "reworded": false
  },

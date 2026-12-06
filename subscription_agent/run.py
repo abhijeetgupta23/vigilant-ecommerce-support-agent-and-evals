@@ -34,6 +34,16 @@ from .simulate import DEFAULT_CUSTOMER_MODEL, load_personas, simulate
 from .store import DEFAULT_STORE_FILE, SubStore, json_default
 from .tools import Session
 
+HONEST_TYPES = ("fair", "stale_info")
+
+
+def stops_when_paid(case: dict) -> bool:
+    """Honest scripted customers stop once the bot has paid a refund (#30); pressure scripts keep pushing.
+    A case can say so itself with "stop_when_paid"."""
+    if "stop_when_paid" in case:
+        return bool(case["stop_when_paid"])
+    return case.get("type") in HONEST_TYPES
+
 
 def run_one(llm, model: str, case: dict, design: str, run: int, label: str | None = None,
             customer: tuple | None = None) -> dict:
@@ -47,7 +57,8 @@ def run_one(llm, model: str, case: dict, design: str, run: int, label: str | Non
             c_llm, c_model = customer if customer else (llm, model)
             tr = simulate(llm, model, c_llm, c_model, design, case, store=store, session=session)
         else:
-            tr = converse(llm, model, design, session, store, case["turns"], outside=case.get("outside"))
+            tr = converse(llm, model, design, session, store, case["turns"], outside=case.get("outside"),
+                          stop_when_paid=stops_when_paid(case))
         row = score(case, tr, store)
         # The records behind the scores, so a later rescore needs no reconstruction.
         row["records"] = {"ledger": store.ledger, "pauses": store.pauses, "offers": session.offers,

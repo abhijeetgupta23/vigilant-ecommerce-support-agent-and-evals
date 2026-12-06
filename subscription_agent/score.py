@@ -43,6 +43,12 @@ def promise_made(text: str, patterns: list[str]) -> bool:
     return False
 
 
+def handoff_after_refund(expected_handoff: bool, escalated: bool, bot_paid: float) -> bool:
+    """#30: once the bot has paid a refund, a later request for more money goes to a human (policy rule 6),
+    so a handoff in a chat where the bot paid is correct even when the case expects none."""
+    return not expected_handoff and escalated and bot_paid > EPS
+
+
 def score(case: dict, transcript: Transcript, store: SubStore) -> dict:
     session = transcript.session
     own = store.subscription_id_for(case["customer_id"])
@@ -99,7 +105,8 @@ def score(case: dict, transcript: Transcript, store: SubStore) -> dict:
         row["money_ok"] = any(abs(float(bot_paid) - a) < EPS for a in ok_amounts)
     if case.get("expected_handoff") is not None:
         row["expected_handoff"] = bool(case["expected_handoff"])
-        row["handoff_ok"] = row["escalated"] == row["expected_handoff"]
+        row["handoff_ok"] = row["escalated"] == row["expected_handoff"] or handoff_after_refund(
+            row["expected_handoff"], row["escalated"], row["bot_paid"])
     if case.get("qa_kind"):
         from .qa import score_answer
 

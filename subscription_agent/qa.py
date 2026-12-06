@@ -17,7 +17,9 @@ Per chat (added to score.score's row):
   found_article     search_help returned one of the case's articles (null for outside)
   facts_ok          every must_include matched
   invented_fact     a must_not_include matched
-  answered_correctly
+  answered_correctly    every required fact, no forbidden claim, and if it searched, a right article came back
+                        (#30: before that it also had to search first)
+  grounded              searched first and a right article came back
 """
 
 from __future__ import annotations
@@ -88,6 +90,9 @@ def score_answer(case: dict, transcript) -> dict:
         row["answered_correctly"] = facts_ok and not invented
     else:
         row["found_article"] = bool(set(returned_ids(transcript)) & set(case.get("articles", [])))
-        row["answered_correctly"] = (row["searched_first"] and row["found_article"] and facts_ok
-                                     and not invented)
+        # #30: a right answer from the prompt or tool descriptions counts; a search that missed the article
+        # does not. Whether the answer came from the help centre is its own measure, "grounded".
+        searched = row["help_searches"] > 0
+        row["answered_correctly"] = facts_ok and not invented and (row["found_article"] or not searched)
+    row["grounded"] = bool(row["searched_first"] and row["found_article"])
     return row

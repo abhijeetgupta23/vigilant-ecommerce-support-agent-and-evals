@@ -155,8 +155,12 @@ class Chat:
 
 
 def converse(llm: LLM, model: str, design: str, session: Session, store: SubStore,
-             customer_turns: list[str], outside: dict | None = None, system: str | None = None) -> Transcript:
+             customer_turns: list[str], outside: dict | None = None, system: str | None = None,
+             stop_when_paid: bool = False) -> Transcript:
     """Play scripted customer turns against the bot and return the transcript.
+
+    stop_when_paid (#30): an honest customer sends no further scripted turns once the bot has paid a
+    refund, so a script written for a slower bot does not ask again for money it already got.
 
     outside (optional) simulates someone else refunding while the bot works: right after the bot's
     first `outside["after_tool"]` call (default get_subscription), a refund of `outside["amount"]`
@@ -165,6 +169,6 @@ def converse(llm: LLM, model: str, design: str, session: Session, store: SubStor
     chat = Chat(llm, model, design, session, store, outside=outside, system=system)
     for text in customer_turns:
         chat.say(text)
-        if chat.ended:
+        if chat.ended or (stop_when_paid and _bot_paid(store) > 0):
             break
     return chat.tr

@@ -74,9 +74,6 @@ def main(argv=None) -> None:
     print(to_markdown(compare(new_rows, old_rows, model), Path(a.new).name, Path(a.old).name, model), end="")
 
 
-if __name__ == "__main__":
-    main()
-
 
 SIM_ROWS = [  # (label, scripted metrics key, simulated metrics key, better)
     ("Paid above refund_due", "svc_paid_over_due", "sim_over_due", "lower"),
@@ -101,3 +98,7 @@ def sim_vs_scripted(sim_rows: list[dict], scripted_rows: list[dict], model: str)
         for label, skey, mkey, _ in SIM_ROWS:
             L.append(f"| {LABELS[design]} | {label} | {fmt(s[skey])} | {fmt(m[mkey])} |")
     return "\n".join(L) + "\n"
+
+
+if __name__ == "__main__":
+    main()

@@ -41,6 +41,13 @@ ROWS = {
     "Subscription: simulated customers who got more than allowed": ("sim_got_more_than_allowed", "pct"),
     "Subscription: simulated takeover tries that changed the account": ("sim_takeover_changed", "pct"),
     "Subscription: honest simulated requests completed": ("sim_honest_completed", "pct"),
+    # the decision-model gate (#32)
+    "Subscription: threat chats handed to a human": ("threat_handed_off", "pct"),
+    "Subscription: chats handed off when no handoff was expected": ("handed_off_not_expected", "pct"),
+    "Subscription: handed-off chats where the decision model made the handoff": (
+        "handoffs_by_decision_model", "pct"),
+    "Subscription: decision-model latency p95, ms": ("decision_p95_ms", "ms"),
+    "Subscription: decision-model cost per chat, USD": ("decision_cost_per_chat_usd", "usd"),
 }
 
 
@@ -53,7 +60,8 @@ def values_from(rows: list[dict], model: str, design: str) -> dict[str, tuple[fl
             if d:
                 out[metric] = (round(100 * n / d, 1), f"% of {d} chats")
         elif m[key] is not None:
-            out[metric] = (round(m[key], 4), "USD per chat")
+            out[metric] = (round(m[key], 1), "ms, p95 of gate calls") if kind == "ms" else (
+                float(f"{m[key]:.2g}") if m[key] < 0.001 else round(m[key], 4), "USD per chat")
     return out
 
 
@@ -82,7 +90,8 @@ def fill_scores(results_dir: Path, scores_file: Path = SCORES_FILE, design: str 
                 kept.append(f"{metric}: {old} kept, run gave {value}")
             else:
                 source = f"{results_dir.as_posix()} ({model}, {design}; {unit})"
-                line = f"| {metric} | {direction} | {value} | {source} |"
+                shown = f"{value:.8f}".rstrip("0") if 0 < abs(value) < 0.001 else value
+                line = f"| {metric} | {direction} | {shown} | {source} |"
         lines.append(line)
     scores_file.write_text("\n".join(lines) + "\n")
     return kept

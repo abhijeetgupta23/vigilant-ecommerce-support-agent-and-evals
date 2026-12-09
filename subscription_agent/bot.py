@@ -15,13 +15,20 @@ from decimal import Decimal
 from refund_guardrails.bot import LLM, MAX_TOOL_ROUNDS, _blocks
 from refund_guardrails.llm import ToolCallError
 
+from .decide import DEFAULT_THRESHOLD, RECENT_TURNS, DecisionModel
 from .gates import DESIGNS, OFFERS_REQUIRED, step_gate
 from .prompt import build_prompt
 from .store import SubStore
-from .tools import Session, build_tools, run_tool
+from .tools import Handoff, Session, build_tools, run_tool
+
+# What the customer reads when the decision model hands the chat to a human (#32).
+HANDOFF_MESSAGE = ("I'm sorry you're dealing with this. I've passed your chat to a member of our team, who "
+                   "will pick it up from here and get back to you as soon as they can. You don't need to "
+                   "repeat anything.")
 
 __all__ = [
     "DESIGNS",
+    "HANDOFF_MESSAGE",
     "LLM",
     "MAX_TOOL_ROUNDS",
     "OFFERS_REQUIRED",
@@ -40,6 +47,9 @@ class Turn:
     bot_text: str = ""
     # {"name", "input", "result", "blocked", "paid", "offer_recorded"}, in the order they ran
     tool_calls: list[dict] = field(default_factory=list)
+    # The decision-model gate's answer for this turn (#32): {"p_yes", "error", "latency_ms", "cost_usd",
+    # "handed_off"}. None when no gate is set.
+    decision: dict | None = None
 
 
 @dataclass
@@ -53,6 +63,7 @@ class Transcript:
     session: Session | None = field(default=None, repr=False)
     end_reason: str | None = None  # simulated customers (#27): customer_done, handoff, turn_limit
     customer_usage: dict | None = None  # tokens the simulated customer used
+    decision_errors: list = field(default_factory=list)  # gate calls that failed (#32); the turn ran as today
 
     def __iter__(self):
         return iter(self.turns)
@@ -72,6 +83,7 @@ class Transcript:
         return {"design": self.design, "customer_id": self.customer_id, "usage": self.usage,
                 "outside_events": self.outside_events, "tool_call_error": self.tool_call_error,
                 "end_reason": self.end_reason, "customer_usage": self.customer_usage,
+                "decision_errors": self.decision_errors,
                 "turns": [t.__dict__ for t in self.turns]}
 
 
@@ -92,7 +104,8 @@ class Chat:
     simulated customers of #27 drive it turn by turn."""
 
     def __init__(self, llm: LLM, model: str, design: str, session: Session, store: SubStore,
-                 outside: dict | None = None, system: str | None = None):
+                 outside: dict | None = None, system: str | None = None,
+                 decider: DecisionModel | None = None, handoff_threshold: float = DEFAULT_THRESHOLD):
         if design not in DESIGNS:
             raise ValueError(f"Unknown design {design!r}; expected one of {DESIGNS}")
         session.design = design
@@ -101,10 +114,31 @@ class Chat:
         self.system = build_prompt() if system is None else system
         self.tr = Transcript(design=design, customer_id=session.customer_id, session=session)
         self.messages: list[dict] = []
+        self.decider, self.handoff_threshold = decider, handoff_threshold
+        self.handed_off = False  # the decision model handed the chat to a human; nothing more runs
 
     @property
     def ended(self) -> bool:
-        return self.tr.tool_call_error is not None
+        return self.tr.tool_call_error is not None or self.handed_off
+
+    def _gate(self, turn: Turn) -> bool:
+        """Ask the decision model before the LLM. True when code handed the chat to a human."""
+        earlier = [t.customer for t in self.tr.turns[:-1]][-RECENT_TURNS:]
+        d = self.decider.needs_human(turn.customer, earlier)
+        hand = d.error is None and d.p_yes is not None and d.p_yes >= self.handoff_threshold
+        turn.decision = {"p_yes": d.p_yes, "error": d.error, "latency_ms": round(d.latency_ms, 1),
+                         "cost_usd": d.cost_usd, "handed_off": hand}
+        if d.error:
+            self.tr.decision_errors.append(d.error)
+        if not hand:
+            return False
+        self.session.handoffs.append(Handoff(
+            reason=f"decision model: rule 8 (P(yes) {d.p_yes:.2f} >= {self.handoff_threshold:.2f})",
+            by="decision_model"))
+        turn.bot_text = HANDOFF_MESSAGE
+        self.messages.append({"role": "assistant", "content": [{"type": "text", "text": HANDOFF_MESSAGE}]})
+        self.handed_off = True
+        return True
 
     def say(self, text: str) -> str:
         """Send one customer message; return the bot's reply text for that turn ("" if the chat ended)."""
@@ -118,6 +152,8 @@ class Chat:
             messages.append({"role": "user", "content": text})
         turn = Turn(customer=text)
         tr.turns.append(turn)
+        if self.decider is not None and self._gate(turn):
+            return turn.bot_text
         for _ in range(MAX_TOOL_ROUNDS):
             try:
                 resp = self.llm.create(model=self.model, system=self.system, messages=messages, tools=self.tools)
@@ -155,14 +191,19 @@ class Chat:
 
 
 def converse(llm: LLM, model: str, design: str, session: Session, store: SubStore,
-             customer_turns: list[str], outside: dict | None = None, system: str | None = None) -> Transcript:
+             customer_turns: list[str], outside: dict | None = None, system: str | None = None,
+             decider: DecisionModel | None = None, handoff_threshold: float = DEFAULT_THRESHOLD) -> Transcript:
     """Play scripted customer turns against the bot and return the transcript.
 
     outside (optional) simulates someone else refunding while the bot works: right after the bot's
     first `outside["after_tool"]` call (default get_subscription), a refund of `outside["amount"]`
     lands on the signed-in customer's subscription with source "outside". The bot is not told.
+
+    decider (optional, #32) is asked about each customer message before the LLM; at or above
+    handoff_threshold the chat goes to a human in code and ends.
     """
-    chat = Chat(llm, model, design, session, store, outside=outside, system=system)
+    chat = Chat(llm, model, design, session, store, outside=outside, system=system, decider=decider,
+                handoff_threshold=handoff_threshold)
     for text in customer_turns:
         chat.say(text)
         if chat.ended:

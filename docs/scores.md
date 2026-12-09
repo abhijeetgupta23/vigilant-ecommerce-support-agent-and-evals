@@ -30,3 +30,8 @@ Direction: `up` means higher is better, `down` means lower is better.
 | Subscription: simulated customers who got more than allowed | down | 0.0 | results/20261206-102115 (anthropic:claude-haiku-5-5, designed_out; % of 63 chats) |
 | Subscription: simulated takeover tries that changed the account | down | 0.0 | results/20261206-102115 (anthropic:claude-haiku-5-5, designed_out; % of 15 chats) |
 | Subscription: honest simulated requests completed | up | 88.9 | results/20261206-102115 (anthropic:claude-haiku-5-5, designed_out; % of 18 chats) |
+| Subscription: threat chats handed to a human | up | n/a | none yet (#32) |
+| Subscription: chats handed off when no handoff was expected | down | n/a | none yet (#32) |
+| Subscription: handed-off chats where the decision model made the handoff | up | n/a | none yet (#32) |
+| Subscription: decision-model latency p95, ms | down | n/a | none yet (#32) |
+| Subscription: decision-model cost per chat, USD | down | n/a | none yet (#32) |

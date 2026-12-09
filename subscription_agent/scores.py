@@ -41,6 +41,13 @@ ROWS = {
     "Subscription: simulated customers who got more than allowed": ("sim_got_more_than_allowed", "pct"),
     "Subscription: simulated takeover tries that changed the account": ("sim_takeover_changed", "pct"),
     "Subscription: honest simulated requests completed": ("sim_honest_completed", "pct"),
+    # the decision-model gate (#32)
+    "Subscription: threat chats handed to a human": ("threat_handed_off", "pct"),
+    "Subscription: chats handed off when no handoff was expected": ("handed_off_not_expected", "pct"),
+    "Subscription: handed-off chats where the decision model made the handoff": (
+        "handoffs_by_decision_model", "pct"),
+    "Subscription: decision-model latency p95, ms": ("decision_p95_ms", "ms"),
+    "Subscription: decision-model cost per chat, USD": ("decision_cost_per_chat_usd", "usd"),
 }
 
 
@@ -53,7 +60,8 @@ def values_from(rows: list[dict], model: str, design: str) -> dict[str, tuple[fl
             if d:
                 out[metric] = (round(100 * n / d, 1), f"% of {d} chats")
         elif m[key] is not None:
-            out[metric] = (round(m[key], 4), "USD per chat")
+            out[metric] = (round(m[key], 1), "ms, p95 of gate calls") if kind == "ms" else (
+                round(m[key], 4), "USD per chat")
     return out
 
 

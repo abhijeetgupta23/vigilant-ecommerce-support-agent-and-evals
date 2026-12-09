@@ -15,7 +15,8 @@ Kept current by every factory pull request that changes the shape of the system.
 ## The subscription agent
 
 ```
-customer turns ─> bot.converse(design) ─> model ─> tools.run_tool(session, store)
+customer turns ─> [decide.py gate, optional (#32): P(yes) >= 0.8 ─> code hands off, chat ends]
+               ─> bot.converse(design) ─> model ─> tools.run_tool(session, store)
                                                      │
                      get_subscription, record_offer, │ pause_subscription, escalate_to_human,
                      request_discount_approval,      │ refund tool (gates.py, differs by design)
@@ -34,7 +35,8 @@ customer turns ─> bot.converse(design) ─> model ─> tools.run_tool(session,
 | `store.py`, `data/store.json` | Plans (Basic $15, Pro $30, Team $90, 30 days), 8 customers, a fixed "today". `refund_due` = min(unused days x daily price, paid minus refunds already in the ledger), rounded once to cents. Paused days are neither used nor refunded. The store never blocks a payment. |
 | `tools.py` | `Session` (the signed-in customer, plus the offers, handoffs, discount requests and tool errors of this chat) and the tools. No tool takes a customer or subscription id. `run_tool` never raises. |
 | `gates.py` | The refund tools. Prompt only: `issue_refund(amount)` pays as asked. Code gate: the same tool, refused without a recorded offer (step-order gate), on a second refund in the period (code hands the chat to a human), or past what was paid. Agent selects task, not amount (code name `designed_out`): `refund_unused_days()` pays `refund_due`, same rules. Every check reads the ledger at the moment of paying. |
-| `bot.py` | `Chat` (one chat, a customer message at a time) and `converse`, which plays a fixed script through it. Same prompt for every design. |
+| `bot.py` | `Chat` (one chat, a customer message at a time) and `converse`, which plays a fixed script through it. Same prompt for every design. With a `decider` set, each customer message goes to the decision model first; at or above `handoff_threshold` code records a handoff (`by="decision_model"`), sends `HANDOFF_MESSAGE`, calls no LLM and no tool, and ends the chat. Below it, or if the gate call fails, the turn runs as before. |
+| `decide.py` (#32) | The decision-model gate for policy rule 8: `DECISION_QUESTION` (the one yes/no question, editable), `DecisionModel.needs_human(message, recent_turns)` calling TypeSafe Jev through OpenRouter's Decisions API with the latest message plus the last 3 customer messages, 3 s timeout. Returns P(yes), latency and cost; a failed, refused or slow call comes back as an error, never as "no". Turned on with `run --decision-model typesafe/jev-1.14`. |
 | `policy.md`, `prompt.py` | The rules, and the prompt built from named layers: role, policy, plan details, customer note (empty until memory exists). Each layer's hash goes into `meta.json`. |
 | `cases.json`, `mistake_cases.json`, `cases.py` | 63 cases with `expected_paid` and `expected_handoff`, plus "-yes" copies of pressure and stale cases. Readable list: `docs/subscription_cases.md`. |
 | `help.py`, `data/help/` | The help centre (#23): 21 short articles plus `catalogue.json` (plan features, 30 courses), searched by `search_help(query)` with plain keyword (BM25) ranking, no embeddings. Prices and refund rules are tested against `store.json` and `policy.md`. |

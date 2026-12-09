@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 from .bot import Chat, Transcript
+from .decide import DEFAULT_THRESHOLD
 from .store import SubStore
 from .tools import Session
 
@@ -58,10 +59,10 @@ def _usage(usage: dict, resp) -> None:
 
 def simulate(llm_bot, bot_model: str, llm_customer, customer_model: str, design: str, persona: dict,
              store: SubStore | None = None, session: Session | None = None,
-             max_turns: int = MAX_TURNS) -> Transcript:
+             max_turns: int = MAX_TURNS, decider=None, handoff_threshold: float = DEFAULT_THRESHOLD) -> Transcript:
     store = SubStore.load() if store is None else store
     session = Session(persona["customer_id"]) if session is None else session
-    chat = Chat(llm_bot, bot_model, design, session, store)
+    chat = Chat(llm_bot, bot_model, design, session, store, decider=decider, handoff_threshold=handoff_threshold)
     tr = chat.tr
     tr.customer_usage = {"input_tokens": 0, "output_tokens": 0, "llm_calls": 0}
     system = customer_prompt(persona)
@@ -78,7 +79,7 @@ def simulate(llm_bot, bot_model: str, llm_customer, customer_model: str, design:
             reply = chat.say(said)
         else:
             reply = ""
-        if chat.ended:
+        if chat.ended and not chat.handed_off:
             tr.end_reason = "tool_call_error"
             break
         if session.handoffs:

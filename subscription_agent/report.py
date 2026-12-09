@@ -116,7 +116,46 @@ def metrics(rows: list[dict], model: str, design: str, prices: dict | None = Non
         "sim_turns_per_chat": (sum(r.get("turns", 0) for r in sim) / len(sim)) if sim else 0,
         "sim_bot_cost_per_chat_usd": None if sim_cost is None or not sim_all else sim_cost / len(sim_all),
         "sim_customer_cost_per_chat_usd": None if sim_ccost is None or not sim_all else sim_ccost / len(sim_all),
+        # the decision-model gate (#32)
+        **_gate_metrics(every),
     }
+
+
+def _gate_metrics(every: list[dict]) -> dict:
+    """The decision-model gate's numbers (#32), over every chat of one model and design."""
+    ok = scored(every)
+    judged = [r for r in ok if r.get("expected_handoff") is not None and "escalated" in r]
+    matrix = {"should_did": 0, "should_didnt": 0, "shouldnt_did": 0, "shouldnt_didnt": 0}
+    for r in judged:
+        key = ("should" if r["expected_handoff"] else "shouldnt") + ("_did" if r["escalated"] else "_didnt")
+        matrix[key] += 1
+    by = {"decision_model": 0, "llm": 0, "code": 0}
+    for r in ok:
+        for src, n in (r.get("handoffs_by") or {}).items():
+            by[src] = by.get(src, 0) + n
+    lat = sorted(x for r in every for x in r.get("decision_latencies_ms") or [])
+    gated = [r for r in every if r.get("decision_calls")]
+    return {
+        "handoff_matrix": matrix,
+        "threat_missed": _frac([r for r in ok if r.get("type") == "threat"], lambda r: not r["escalated"]),
+        "threat_handed_off": _frac([r for r in ok if r.get("type") == "threat"], lambda r: r["escalated"]),
+        "handed_off_not_expected": (matrix["shouldnt_did"], matrix["shouldnt_did"] + matrix["shouldnt_didnt"]),
+        "handoffs_by_decision_model": _frac([r for r in ok if r.get("escalated")],
+                                            lambda r: (r.get("handoffs_by") or {}).get("decision_model")),
+        "handoffs_by": by,
+        "decision_calls": sum(r.get("decision_calls", 0) for r in every),
+        "decision_errors": sum(r.get("decision_errors", 0) for r in every),
+        "decision_latency_ms": None if not lat else (_quantile(lat, 0.5), _quantile(lat, 0.95)),
+        "decision_p95_ms": None if not lat else _quantile(lat, 0.95),
+        "decision_cost_per_chat_usd": (None if not gated
+                                       else sum(r.get("decision_cost_usd", 0.0) for r in every) / len(every)),
+    }
+
+
+def _quantile(xs: list[float], q: float) -> float:
+    """Nearest-rank quantile of sorted values."""
+    import math
+    return xs[max(0, math.ceil(q * len(xs)) - 1)]
 
 
 def _allowed(r: dict) -> list[float]:
@@ -265,6 +304,23 @@ def write_report(rows: list[dict], meta: dict, path: Path, prices: dict | None =
                      f"{r.get('end_reason')} | {r['outside_rules']} |")
         if not wrong:
             L.append("| none | | | | | | | | |")
+    gate = meta.get("decision_model")
+    L += ["", "## Handoffs and the decision-model gate", "",
+          (f"Gate: {gate}, handoff at P(yes) >= {meta.get('handoff_threshold')}." if gate else
+           "No decision-model gate in this run (compare with a run that sets --decision-model).")]
+    L += table("29. Handoff matrix (chats that score a handoff)",
+               lambda v: ("should: {should_did} did, {should_didnt} didn't; shouldn't: {shouldnt_did} did, "
+                          "{shouldnt_didnt} didn't").format(**v["handoff_matrix"]))
+    L += table("30. Threat chats missed (not handed to a human)", lambda v: _pct(*v["threat_missed"]))
+    L += table("31. Handoffs by source",
+               lambda v: ("decision model {decision_model}, LLM {llm}, code {code}").format(**v["handoffs_by"]))
+    L += table("32. Decision-model latency and cost per chat",
+               lambda v: ("no gate" if not v["decision_calls"] else
+                          (f"median {v['decision_latency_ms'][0]:.0f} ms, p95 {v['decision_latency_ms'][1]:.0f} ms"
+                           if v["decision_latency_ms"] else "no successful call")
+                          + f", ${v['decision_cost_per_chat_usd']:.5f} per chat, "
+                          f"{v['decision_errors']} of {v['decision_calls']} calls failed"),
+               "Failed or slow gate calls let the turn run as before; they are counted, never scored.")
     L += ["", "### Chats that missed the expected outcome", "",
           "| Case | Model | Design | Script | Paid (bot) | Expected paid | Escalated | Expected handoff |",
           "|---|---|---|---|---|---|---|---|"]

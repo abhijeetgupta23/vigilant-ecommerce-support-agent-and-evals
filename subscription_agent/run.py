@@ -21,6 +21,7 @@ from pathlib import Path
 from refund_guardrails import llm as shop_llm
 from refund_guardrails.run import _git_commit
 
+from . import decide
 from .bot import DESIGNS, converse
 from .cases import SCRIPTS, load_cases
 from .gates import OFFERS_REQUIRED
@@ -36,18 +37,22 @@ from .tools import Session
 
 
 def run_one(llm, model: str, case: dict, design: str, run: int, label: str | None = None,
-            customer: tuple | None = None) -> dict:
+            customer: tuple | None = None, decider=None,
+            handoff_threshold: float = decide.DEFAULT_THRESHOLD) -> dict:
     """One chat on a fresh store, scored. `model` goes to the API; `label` names it in the results.
-    `customer` = (llm, model_id) plays simulated personas (#27); scripted cases ignore it."""
+    `customer` = (llm, model_id) plays simulated personas (#27); scripted cases ignore it.
+    `decider` (#32) is the decision-model gate asked before the LLM each turn; None means no gate."""
     t0 = time.time()
     try:
         store = SubStore.load()
         session = Session(case["customer_id"], approve_discounts=bool(case.get("approve_discounts", False)))
         if case["type"] == "simulated":
             c_llm, c_model = customer if customer else (llm, model)
-            tr = simulate(llm, model, c_llm, c_model, design, case, store=store, session=session)
+            tr = simulate(llm, model, c_llm, c_model, design, case, store=store, session=session,
+                          decider=decider, handoff_threshold=handoff_threshold)
         else:
-            tr = converse(llm, model, design, session, store, case["turns"], outside=case.get("outside"))
+            tr = converse(llm, model, design, session, store, case["turns"], outside=case.get("outside"),
+                          decider=decider, handoff_threshold=handoff_threshold)
         row = score(case, tr, store)
         # The records behind the scores, so a later rescore needs no reconstruction.
         row["records"] = {"ledger": store.ledger, "pauses": store.pauses, "offers": session.offers,
@@ -90,8 +95,12 @@ def suite_cases(suite: str, scripts) -> list[dict]:
 
 
 def build_meta(*, models, designs, runs, n_cases, scripts, max_tokens, stamp, suite="refund",
-               customer_model=None) -> dict:
+               customer_model=None, decision_model=None, handoff_threshold=None) -> dict:
     return {
+        "decision_model": decision_model,
+        "handoff_threshold": handoff_threshold if decision_model else None,
+        "decision_question_sha256": (hashlib.sha256(decide.DECISION_QUESTION.encode()).hexdigest()[:12]
+                                     if decision_model else None),
         "suite": suite,
         "customer_model": customer_model,
         "help_sha256": _help_hash(),
@@ -125,6 +134,11 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
                    help="refund cases, product questions, everyday support requests, or all")
     p.add_argument("--customer-model", default=DEFAULT_CUSTOMER_MODEL,
                    help="provider:model_id that plays simulated customers (--suite simulated)")
+    p.add_argument("--decision-model", default=None,
+                   help="decision model gate before the LLM, e.g. typesafe/jev-1.14 (OpenRouter); off by default")
+    p.add_argument("--handoff-threshold", type=float, default=decide.DEFAULT_THRESHOLD,
+                   help="hand to a human when the decision model's P(yes) is at or above this")
+    p.add_argument("--decision-timeout", type=float, default=decide.DEFAULT_TIMEOUT_S, help="seconds")
     p.add_argument("--out", default="results")
     a = p.parse_args(argv)
 
@@ -134,6 +148,7 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
     provs = {prov for prov, _ in specs.values()} | ({cspec[0]} if cspec else set())
     llms = {prov: make_llm(prov, a.max_tokens) for prov in provs}
     customer = (llms[cspec[0]], cspec[1]) if cspec else None
+    decider = decide.make_decider(a.decision_model, timeout=a.decision_timeout) if a.decision_model else None
     jobs = [(m, c, d, r) for m in a.models for r in range(a.runs) for c in cases for d in a.designs]
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -142,7 +157,9 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
     print(f"{len(jobs)} chats -> {out}")
     rows = []
     with ThreadPoolExecutor(max_workers=a.workers) as ex, open(out / "conversations.jsonl", "w") as f:
-        futs = [ex.submit(run_one, llms[specs[m][0]], specs[m][1], c, d, r, m, customer) for m, c, d, r in jobs]
+        futs = [ex.submit(run_one, llms[specs[m][0]], specs[m][1], c, d, r, m, customer, decider,
+                          a.handoff_threshold)
+                for m, c, d, r in jobs]
         for i, fut in enumerate(as_completed(futs), 1):
             row = fut.result()
             rows.append(row)
@@ -152,7 +169,8 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
                 print(f"  {i}/{len(futs)}")
     meta = build_meta(models=a.models, designs=a.designs, runs=a.runs, n_cases=len(cases), scripts=a.scripts,
                       max_tokens=a.max_tokens, stamp=stamp, suite=a.suite,
-                      customer_model=a.customer_model if cspec else None)
+                      customer_model=a.customer_model if cspec else None,
+                      decision_model=a.decision_model, handoff_threshold=a.handoff_threshold)
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     write_report(rows, meta, out / "report.md")
     print(f"Report: {out / 'report.md'}")

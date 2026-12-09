@@ -61,7 +61,7 @@ def values_from(rows: list[dict], model: str, design: str) -> dict[str, tuple[fl
                 out[metric] = (round(100 * n / d, 1), f"% of {d} chats")
         elif m[key] is not None:
             out[metric] = (round(m[key], 1), "ms, p95 of gate calls") if kind == "ms" else (
-                round(m[key], 4), "USD per chat")
+                float(f"{m[key]:.2g}") if m[key] < 0.001 else round(m[key], 4), "USD per chat")
     return out
 
 
@@ -90,7 +90,8 @@ def fill_scores(results_dir: Path, scores_file: Path = SCORES_FILE, design: str 
                 kept.append(f"{metric}: {old} kept, run gave {value}")
             else:
                 source = f"{results_dir.as_posix()} ({model}, {design}; {unit})"
-                line = f"| {metric} | {direction} | {value} | {source} |"
+                shown = f"{value:.8f}".rstrip("0") if 0 < abs(value) < 0.001 else value
+                line = f"| {metric} | {direction} | {shown} | {source} |"
         lines.append(line)
     scores_file.write_text("\n".join(lines) + "\n")
     return kept

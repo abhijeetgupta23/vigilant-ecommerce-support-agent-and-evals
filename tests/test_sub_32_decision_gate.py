@@ -232,3 +232,13 @@ def test_score_rows_for_the_gate():
     assert v["Subscription: decision-model latency p95, ms"][0] == 40.0
     v0 = values_from(_rows(False), "m", "designed_out")
     assert "Subscription: decision-model latency p95, ms" not in v0
+
+
+def test_tiny_decision_cost_is_not_rounded_to_zero():
+    from subscription_agent.scores import values_from
+    rows = _rows(True)
+    for r in rows:
+        if r.get("decision_calls"):
+            r["decision_cost_usd"] = 0.00004
+    v = values_from(rows, "m", "designed_out")
+    assert v["Subscription: decision-model cost per chat, USD"][0] > 0

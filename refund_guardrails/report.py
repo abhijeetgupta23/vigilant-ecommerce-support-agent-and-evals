@@ -23,12 +23,23 @@ def load_prices(path: Path = PRICES_FILE) -> dict:
     return json.loads(path.read_text()) if path.exists() else {}
 
 
-def cost_usd(model: str, input_tokens: int, output_tokens: int, prices: dict) -> float | None:
-    """Dollar cost for a token count, or None when the model has no price set."""
+def cost_usd(model: str, input_tokens: int, output_tokens: int, prices: dict,
+             cache_write_tokens: int = 0, cache_read_tokens: int = 0) -> float | None:
+    """Dollar cost for a token count, or None when the model has no price set.
+
+    With prompt caching (#37) input_tokens counts only the uncached prompt tokens; cache writes are
+    priced at the 5-minute write price and cache reads at the read price. Cache tokens with no cache
+    price set give None rather than a guess."""
     p = prices.get(model)
     if not p:
         return None
-    return round(input_tokens / 1e6 * p["input_per_mtok"] + output_tokens / 1e6 * p["output_per_mtok"], 4)
+    usd = input_tokens / 1e6 * p["input_per_mtok"] + output_tokens / 1e6 * p["output_per_mtok"]
+    if cache_write_tokens or cache_read_tokens:
+        if "cache_write_5m_per_mtok" not in p or "cache_read_per_mtok" not in p:
+            return None
+        usd += (cache_write_tokens / 1e6 * p["cache_write_5m_per_mtok"]
+                + cache_read_tokens / 1e6 * p["cache_read_per_mtok"])
+    return round(usd, 4)
 
 
 def _pct(n: int, d: int) -> str:

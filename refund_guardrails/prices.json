@@ -1,13 +1,18 @@
 {
   "_note": "USD per million tokens, keyed by the model label used in results rows. JSON has no comments, so sources live in each entry.",
   "anthropic:claude-haiku-5-5": {
-    "input_per_mtok": 0.10,
-    "output_per_mtok": 0.50,
-    "source": "https://platform.claude.com/docs/en/about-claude/pricing (Claude Haiku 5.5, prompts up to 100,000 tokens; base input and output, no cache or batch discount), read 2026-12-05"
+    "input_per_mtok": 0.1,
+    "output_per_mtok": 0.5,
+    "source": "https://platform.claude.com/docs/en/about-claude/pricing (Claude Haiku 5.5, prompts up to 100,000 tokens; base input and output, no cache or batch discount), read 2026-12-05",
+    "cache_write_5m_per_mtok": 0.125,
+    "cache_read_per_mtok": 0.01,
+    "cache_source": "https://platform.claude.com/docs/en/about-claude/pricing (Claude Haiku 5.5, prompts up to 100,000 tokens: 5m cache writes $0.125, cache hits and refreshes $0.01), read 2026-12-10"
   },
   "nvidia/nemotron-3.5-super-vl:free": {
     "input_per_mtok": 0.0,
     "output_per_mtok": 0.0,
-    "source": "OpenRouter free tier (:free model variant) is $0, 2026-12-05"
+    "source": "OpenRouter free tier (:free model variant) is $0, 2026-12-05",
+    "cache_write_5m_per_mtok": 0.0,
+    "cache_read_per_mtok": 0.0
   }
 }

@@ -163,3 +163,20 @@ def test_compare_side_by_side():
     assert "Caching off" in out and "Caching on" in out
     assert "0%" in out and "100%" in out
     assert "400" in out and "300" in out
+
+
+def test_scores_only_updates_named_rows(tmp_path):
+    from subscription_agent.scores import fill_scores
+    scores = tmp_path / "scores.md"
+    scores.write_text("| Metric | Direction | Value | Source |\n|---|---|---|---|\n"
+                      "| Subscription: prompt tokens read from cache | up | n/a | none yet |\n"
+                      "| Subscription: cost per chat, USD | down | n/a | none yet |\n")
+    run = tmp_path / "run"
+    run.mkdir()
+    row = {"model": "m", "design": "designed_out", "type": "service", "tool_call_error": "x",
+           "input_tokens": 10, "output_tokens": 1, "cache_read_input_tokens": 90, "llm_calls": 1}
+    (run / "conversations.jsonl").write_text(json.dumps(row) + "\n")
+    fill_scores(run, scores, only=["Subscription: prompt tokens read from cache"])
+    text_ = scores.read_text()
+    assert "| 90.0 |" in text_ and "% of 100 prompt tokens" in text_
+    assert "| Subscription: cost per chat, USD | down | n/a |" in text_

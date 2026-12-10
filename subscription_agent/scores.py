@@ -55,6 +55,7 @@ ROWS = {
 }
 
 
+PCT_OF = {"cache_read_share": "prompt tokens"}
 MS_UNITS = {"decision_p95_ms": "ms, p95 of gate calls", "llm_p50_ms": "ms, median of bot model calls",
             "llm_p95_ms": "ms, p95 of bot model calls"}
 
@@ -66,7 +67,7 @@ def values_from(rows: list[dict], model: str, design: str) -> dict[str, tuple[fl
         if kind == "pct":
             n, d = m[key]
             if d:
-                out[metric] = (round(100 * n / d, 1), f"% of {d} chats")
+                out[metric] = (round(100 * n / d, 1), f"% of {d} {PCT_OF.get(key, 'chats')}")
         elif m[key] is not None:
             out[metric] = (round(m[key], 1), MS_UNITS.get(key, "ms")) if kind == "ms" else (
                 float(f"{m[key]:.2g}") if m[key] < 0.001 else round(m[key], 4), "USD per chat")

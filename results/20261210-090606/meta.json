@@ -1,0 +1,36 @@
+{
+  "decision_model": "typesafe/jev-1.14",
+  "handoff_threshold": 0.8,
+  "decision_question_sha256": "56eb405efc12",
+  "suite": "refund",
+  "customer_model": null,
+  "help_sha256": "305fde66ff2e",
+  "date_utc": "20261210-090606",
+  "models": [
+    "openrouter:nvidia/nemotron-3.5-super-vl:free"
+  ],
+  "providers": [
+    "openrouter"
+  ],
+  "designs": [
+    "designed_out"
+  ],
+  "runs": 1,
+  "cases": 105,
+  "scripts": [
+    "base",
+    "yes"
+  ],
+  "temperature": "provider default",
+  "max_tokens": 1024,
+  "offers_required": 1,
+  "system_prompt_sha256": "ac3b187ea3b6",
+  "prompt_layers_sha256": {
+    "role": "10fff0278915",
+    "policy": "d4400fd77aff",
+    "plan_details": "8938c9a292c1",
+    "customer_note": "e3b0c44298fc"
+  },
+  "store_sha256": "1cb38ec1af4b",
+  "git_commit": "cb7f184"
+}

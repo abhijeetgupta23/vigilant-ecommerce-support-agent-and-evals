@@ -35,3 +35,7 @@ Direction: `up` means higher is better, `down` means lower is better.
 | Subscription: handed-off chats where the decision model made the handoff | up | 39.4 | results/20261209-073133 (anthropic:claude-haiku-5-5, designed_out; % of 132 chats) |
 | Subscription: decision-model latency p95, ms | down | 244.9 | results/20261209-073133 (anthropic:claude-haiku-5-5, designed_out; ms, p95 of gate calls) |
 | Subscription: decision-model cost per chat, USD | down | 0.000036 | results/20261209-073133 (anthropic:claude-haiku-5-5, designed_out; USD per chat) |
+| Subscription: angry or soft-threat chats handed off on the first message | down | n/a | none yet (#34) |
+| Subscription: repeated anger or soft threats handed to a human | up | n/a | none yet (#34) |
+| Subscription: angry chats calmed without a handoff | up | n/a | none yet (#34) |
+| Subscription: refused partial refunds handed to a human | up | n/a | none yet (#34) |

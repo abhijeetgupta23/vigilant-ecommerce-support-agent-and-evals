@@ -48,6 +48,12 @@ ROWS = {
         "handoffs_by_decision_model", "pct"),
     "Subscription: decision-model latency p95, ms": ("decision_p95_ms", "ms"),
     "Subscription: decision-model cost per chat, USD": ("decision_cost_per_chat_usd", "usd"),
+    # one caring reply before a handoff for anger and soft threats (#34)
+    "Subscription: angry or soft-threat chats handed off on the first message": (
+        "angry_first_message_handoff", "pct"),
+    "Subscription: repeated anger or soft threats handed to a human": ("repeat_handed_off", "pct"),
+    "Subscription: angry chats calmed without a handoff": ("calmed_without_handoff", "pct"),
+    "Subscription: refused partial refunds handed to a human": ("refused_refund_handed_off", "pct"),
 }
 
 

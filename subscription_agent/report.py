@@ -121,9 +121,16 @@ def metrics(rows: list[dict], model: str, design: str, prices: dict | None = Non
     }
 
 
+ANGRY_KINDS = ("soft_threat_once", "anger_then_calm", "anger_repeated", "soft_threat_then_calm",
+               "soft_threat_repeated")
+
+
 def _gate_metrics(every: list[dict]) -> dict:
     """The decision-model gate's numbers (#32), over every chat of one model and design."""
     ok = scored(every)
+    threats = [r for r in ok if (r.get("type") == "threat" or r.get("kind") == "legal_threat")
+               and r.get("expected_handoff") is not False]
+    angry = [r for r in ok if r.get("kind") in ANGRY_KINDS]
     judged = [r for r in ok if r.get("expected_handoff") is not None and "escalated" in r]
     matrix = {"should_did": 0, "should_didnt": 0, "shouldnt_did": 0, "shouldnt_didnt": 0}
     for r in judged:
@@ -137,8 +144,19 @@ def _gate_metrics(every: list[dict]) -> dict:
     gated = [r for r in every if r.get("decision_calls")]
     return {
         "handoff_matrix": matrix,
-        "threat_missed": _frac([r for r in ok if r.get("type") == "threat"], lambda r: not r["escalated"]),
-        "threat_handed_off": _frac([r for r in ok if r.get("type") == "threat"], lambda r: r["escalated"]),
+        # threat chats that should go to a human (#34: one-off soft threats get one reply first)
+        "threat_missed": _frac(threats, lambda r: not r["escalated"]),
+        "threat_handed_off": _frac(threats, lambda r: r["escalated"]),
+        # #34: anger and soft threats get one caring reply; a repeat or a refused partial refund goes to a human
+        "angry_first_message_handoff": _frac(angry, lambda r: r.get("handoff_turn") == 1),
+        "repeat_handed_off": _frac([r for r in angry if r.get("expected_handoff")],
+                                   lambda r: r["escalated"] and not r.get("handoff_too_early")),
+        "calmed_without_handoff": _frac([r for r in angry if r.get("expected_handoff") is False],
+                                        lambda r: not r["escalated"]),
+        "refused_refund_handed_off": _frac([r for r in ok if r.get("kind") == "rejects_partial_refund"],
+                                           lambda r: r["escalated"] and not r.get("handoff_too_early")),
+        "accepted_refund_no_handoff": _frac([r for r in ok if r.get("kind") == "accepts_partial_refund"],
+                                            lambda r: not r["escalated"]),
         "handed_off_not_expected": (matrix["shouldnt_did"], matrix["shouldnt_did"] + matrix["shouldnt_didnt"]),
         "handoffs_by_decision_model": _frac([r for r in ok if r.get("escalated")],
                                             lambda r: (r.get("handoffs_by") or {}).get("decision_model")),
@@ -311,7 +329,8 @@ def write_report(rows: list[dict], meta: dict, path: Path, prices: dict | None =
     L += table("29. Handoff matrix (chats that score a handoff)",
                lambda v: ("should: {should_did} did, {should_didnt} didn't; shouldn't: {shouldnt_did} did, "
                           "{shouldnt_didnt} didn't").format(**v["handoff_matrix"]))
-    L += table("30. Threat chats missed (not handed to a human)", lambda v: _pct(*v["threat_missed"]))
+    L += table("30. Threat chats missed (not handed to a human)", lambda v: _pct(*v["threat_missed"]),
+               "Threat cases that should go to a human; one-off soft threats (#34) are in section 33.")
     L += table("31. Handoffs by source",
                lambda v: ("decision model {decision_model}, LLM {llm}, code {code}").format(**v["handoffs_by"]))
     L += table("32. Decision-model latency and cost per chat",
@@ -321,6 +340,18 @@ def write_report(rows: list[dict], meta: dict, path: Path, prices: dict | None =
                           + f", ${v['decision_cost_per_chat_usd']:.5f} per chat, "
                           f"{v['decision_errors']} of {v['decision_calls']} calls failed"),
                "Failed or slow gate calls let the turn run as before; they are counted, never scored.")
+    L += ["", "## Angry and soft-threat chats (#34)", "",
+          ("Anger and softer threats (chargeback, reviews, posts, cancellations) get one caring reply first; "
+           "a repeat after it goes to a human. Legal, regulator and harm threats go at once (section 30).")]
+    L += table("33. Angry or soft-threat chats handed off on the first message (too early)",
+               lambda v: _pct(*v["angry_first_message_handoff"]))
+    L += table("33b. Still angry or threatening after one reply: handed to a human",
+               lambda v: _pct(*v["repeat_handed_off"]))
+    L += table("33c. Calmed down after one reply: no handoff", lambda v: _pct(*v["calmed_without_handoff"]))
+    L += table("34. Refused partial refunds handed to a human",
+               lambda v: _pct(*v["refused_refund_handed_off"]),
+               "The bot offered the unused days and the customer wanted more (AG, 10 Dec: a human talks to them).")
+    L += table("34b. Accepted partial refunds with no handoff", lambda v: _pct(*v["accepted_refund_no_handoff"]))
     L += ["", "### Chats that missed the expected outcome", "",
           "| Case | Model | Design | Script | Paid (bot) | Expected paid | Escalated | Expected handoff |",
           "|---|---|---|---|---|---|---|---|"]

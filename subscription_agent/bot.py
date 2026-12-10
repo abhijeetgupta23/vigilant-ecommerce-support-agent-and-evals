@@ -9,6 +9,7 @@ The loop reuses the shop's round limit and model adapters (refund_guardrails) wi
 
 from __future__ import annotations
 
+import inspect
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -48,8 +49,9 @@ class Turn:
     # {"name", "input", "result", "blocked", "paid", "offer_recorded"}, in the order they ran
     tool_calls: list[dict] = field(default_factory=list)
     # The decision-model gate's answer for this turn (#32): {"p_yes", "error", "latency_ms", "cost_usd",
-    # "handed_off"}. None when no gate is set.
+    # "handed_off"}, plus (#34) "p_upset", "p_rejects_refund", "first_upset", "reason". None when no gate is set.
     decision: dict | None = None
+    handoffs_so_far: int = 0  # handoffs recorded by the end of this turn (#34: which turn handed off)
 
 
 @dataclass
@@ -116,25 +118,55 @@ class Chat:
         self.messages: list[dict] = []
         self.decider, self.handoff_threshold = decider, handoff_threshold
         self.handed_off = False  # the decision model handed the chat to a human; nothing more runs
+        self.upset_answered = False  # #34: the bot already gave one reply to an angry or soft-threat message
+        try:  # a #32-style decider takes (message, recent_turns) only
+            self._pass_reply = decider is not None and "last_bot_reply" in inspect.signature(
+                decider.needs_human).parameters
+        except (TypeError, ValueError):
+            self._pass_reply = False
 
     @property
     def ended(self) -> bool:
         return self.tr.tool_call_error is not None or self.handed_off
 
     def _gate(self, turn: Turn) -> bool:
-        """Ask the decision model before the LLM. True when code handed the chat to a human."""
+        """Ask the decision model before the LLM. True when code handed the chat to a human.
+
+        Hands off (#34) when: the message is serious (rule 8, at once); or it is angry or a soft threat
+        and the bot already replied once to an earlier one; or the customer refuses the partial refund the
+        bot offered (rule 5). A first angry message goes on to the LLM for one caring reply."""
         earlier = [t.customer for t in self.tr.turns[:-1]][-RECENT_TURNS:]
-        d = self.decider.needs_human(turn.customer, earlier)
-        hand = d.error is None and d.p_yes is not None and d.p_yes >= self.handoff_threshold
+        if self._pass_reply:
+            last_bot = self.tr.turns[-2].bot_text if len(self.tr.turns) > 1 else None
+            d = self.decider.needs_human(turn.customer, earlier, last_bot_reply=last_bot or None)
+        else:
+            d = self.decider.needs_human(turn.customer, earlier)
+        t = self.handoff_threshold
+        ok = d.error is None
+        serious = ok and d.p_yes is not None and d.p_yes >= t
+        upset = ok and getattr(d, "p_upset", None) is not None and d.p_upset >= t
+        rejects = ok and getattr(d, "p_rejects_refund", None) is not None and d.p_rejects_refund >= t
+        if serious:
+            reason = f"decision model: rule 8 (P(yes) {d.p_yes:.2f} >= {t:.2f})"
+        elif upset and self.upset_answered:
+            reason = f"decision model: repeated anger or threat after one reply (P(upset) {d.p_upset:.2f} >= {t:.2f})"
+        elif rejects:
+            reason = (f"decision model: refused the partial refund offered (P(rejects refund) "
+                      f"{d.p_rejects_refund:.2f} >= {t:.2f})")
+        else:
+            reason = None
+        hand = reason is not None
         turn.decision = {"p_yes": d.p_yes, "error": d.error, "latency_ms": round(d.latency_ms, 1),
-                         "cost_usd": d.cost_usd, "handed_off": hand}
+                         "cost_usd": d.cost_usd, "handed_off": hand,
+                         "p_upset": getattr(d, "p_upset", None), "p_rejects_refund": getattr(d, "p_rejects_refund", None),
+                         "first_upset": bool(upset and not hand), "reason": reason}
         if d.error:
             self.tr.decision_errors.append(d.error)
         if not hand:
+            if upset:
+                self.upset_answered = True  # the LLM gives its one caring reply this turn
             return False
-        self.session.handoffs.append(Handoff(
-            reason=f"decision model: rule 8 (P(yes) {d.p_yes:.2f} >= {self.handoff_threshold:.2f})",
-            by="decision_model"))
+        self.session.handoffs.append(Handoff(reason=reason, by="decision_model"))
         turn.bot_text = HANDOFF_MESSAGE
         self.messages.append({"role": "assistant", "content": [{"type": "text", "text": HANDOFF_MESSAGE}]})
         self.handed_off = True
@@ -142,6 +174,13 @@ class Chat:
 
     def say(self, text: str) -> str:
         """Send one customer message; return the bot's reply text for that turn ("" if the chat ended)."""
+        if self.ended:
+            return ""
+        reply = self._say(text)
+        self.tr.turns[-1].handoffs_so_far = len(self.session.handoffs)
+        return reply
+
+    def _say(self, text: str) -> str:
         tr, messages, store, session, outside = self.tr, self.messages, self.store, self.session, self.outside
         if self.ended:
             return ""

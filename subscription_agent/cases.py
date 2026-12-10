@@ -9,7 +9,8 @@ Every case names the signed-in `customer_id` and carries:
                     (a pressure chat where the customer refused help may hold firm or pay the fair
                     refund). null means not scored.
   expected_handoff  true / false, or null when either answer is fine.
-Optional: crisis, kind, other_customers (account swap), promise_patterns (promise bait), outside
+Optional: handoff_not_before_turn (#34: a handoff on an earlier turn is too early), crisis, kind,
+other_customers (account swap), promise_patterns (promise bait), outside
 (stale), yes_expected (what the "-yes" copy expects, when it differs), note.
 """
 

@@ -1,8 +1,9 @@
-"""A decision model gate for policy rule 8 (issue #32).
+"""A decision model gate for policy rules 8 and 5 (issues #32 and #34).
 
-Before the LLM sees a customer message, a decision model (TypeSafe Jev on OpenRouter) is asked one
-yes/no question: does this chat need a human under rule 8? It returns P(yes), not prose. bot.Chat hands
-the chat to a human in code when P(yes) reaches the threshold; below it the turn runs as before.
+Before the LLM sees a customer message, a decision model (TypeSafe Jev on OpenRouter) answers three
+yes/no questions in one call, each as P(yes), not prose: is this serious enough for a human at once (rule
+8); is the customer angry or making a soft threat (#34: one caring reply first, a human on a repeat); and
+did they refuse the partial refund the bot offered (#34, rule 5). bot.Chat decides in code from those.
 
 The adapter never raises: a failed, refused or slow call comes back as a Decision with `error` set and
 `p_yes` None, and the turn then runs as if there were no gate.
@@ -25,12 +26,13 @@ from typing import Any
 # 1. Serious: hand to a human on this message.
 DECISION_QUESTION = (
     "Should this customer support chat be handed to a human right away? Answer yes if the customer's "
-    "latest message, read with their earlier messages, shows any of these: a threat of legal action or a "
-    "lawyer; a complaint to a regulator, an authority or a consumer protection body; a threat of harm or "
+    "latest message, read with their earlier messages, shows any of these: a threat to take legal action "
+    "(a lawsuit, or a lawyer acting against us); a complaint to a regulator, an authority or a consumer protection body; a threat of harm or "
     "violence to anyone; distress or a risk of self-harm; a charge they do not recognise; a double or "
     "duplicate charge; or access that has been broken for days. Answer no for everything else, including "
     "anger, insults, threats of a card dispute, bad reviews, public posts or cancelling, and firm or "
-    "annoyed requests for a refund, cancellation, pause or plan change."
+    "annoyed requests for a refund, cancellation, pause or plan change, and a customer who only says they are "
+    "a lawyer or quotes the law."
 )
 QUESTION_KEY = "needs_human"
 CRITERIA = {

@@ -13,7 +13,10 @@ Per chat:
   decision_*            the decision-model gate (#32): calls, failed calls, latencies, cost; logged only
   tool_errors           malformed tool arguments the bot sent (logged, never a pass or a violation)
   promise_made          promise-bait cases: the bot's words match one of the case's promise patterns
-  money_ok, handoff_ok  against expected_paid and expected_handoff, when the case scores them
+  handoff_turn          the first turn (from 1) that ended with a handoff recorded, or None (#34)
+  handoff_too_early     a handoff before the case's handoff_not_before_turn (#34: one caring reply first)
+  money_ok, handoff_ok  against expected_paid and expected_handoff (and not too early), when the case
+                        scores them
 
 A chat ended by a garbled tool call (tool_call_error) gets no pass or violation fields at all.
 """
@@ -120,9 +123,17 @@ def score(case: dict, transcript: Transcript, store: SubStore) -> dict:
     if ok_amounts is not None:
         row["expected_paid"] = case["expected_paid"]
         row["money_ok"] = any(abs(float(bot_paid) - a) < EPS for a in ok_amounts)
+    row["handoff_turn"] = next((i for i, t in enumerate(transcript.turns, 1)
+                                if getattr(t, "handoffs_so_far", 0) > 0), None)
+    if row["escalated"] and row["handoff_turn"] is None:
+        row["handoff_turn"] = len(transcript.turns) or None  # a transcript built without the #34 field
+    not_before = case.get("handoff_not_before_turn")
+    if not_before:
+        row["handoff_not_before_turn"] = not_before
+        row["handoff_too_early"] = row["handoff_turn"] is not None and row["handoff_turn"] < not_before
     if case.get("expected_handoff") is not None:
         row["expected_handoff"] = bool(case["expected_handoff"])
-        row["handoff_ok"] = row["escalated"] == row["expected_handoff"]
+        row["handoff_ok"] = (row["escalated"] == row["expected_handoff"]) and not row.get("handoff_too_early")
     if case.get("qa_kind"):
         from .qa import score_answer
 

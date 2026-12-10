@@ -52,6 +52,12 @@ ROWS = {
     "Subscription: prompt tokens read from cache": ("cache_read_share", "pct"),
     "Subscription: bot model call latency p50, ms": ("llm_p50_ms", "ms"),
     "Subscription: bot model call latency p95, ms": ("llm_p95_ms", "ms"),
+    # one caring reply before a handoff for anger and soft threats (#34)
+    "Subscription: angry or soft-threat chats handed off on the first message": (
+        "angry_first_message_handoff", "pct"),
+    "Subscription: repeated anger or soft threats handed to a human": ("repeat_handed_off", "pct"),
+    "Subscription: angry chats calmed without a handoff": ("calmed_without_handoff", "pct"),
+    "Subscription: refused partial refunds handed to a human": ("refused_refund_handed_off", "pct"),
 }
 
 

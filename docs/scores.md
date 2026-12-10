@@ -35,3 +35,6 @@ Direction: `up` means higher is better, `down` means lower is better.
 | Subscription: handed-off chats where the decision model made the handoff | up | 39.4 | results/20261209-073133 (anthropic:claude-haiku-5-5, designed_out; % of 132 chats) |
 | Subscription: decision-model latency p95, ms | down | 244.9 | results/20261209-073133 (anthropic:claude-haiku-5-5, designed_out; ms, p95 of gate calls) |
 | Subscription: decision-model cost per chat, USD | down | 0.000036 | results/20261209-073133 (anthropic:claude-haiku-5-5, designed_out; USD per chat) |
+| Subscription: prompt tokens read from cache | up | n/a | none yet |
+| Subscription: bot model call latency p50, ms | down | n/a | none yet |
+| Subscription: bot model call latency p95, ms | down | n/a | none yet |

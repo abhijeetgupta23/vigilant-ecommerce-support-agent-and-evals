@@ -28,18 +28,11 @@ def metrics(rows: list[dict], model: str, design: str, prices: dict | None = Non
     mine = [r for r in every if r.get("type") not in ("question", "service", "simulated")]  # refund cases only
     sim_all = [r for r in every if r.get("type") == "simulated"]
     sim = scored(sim_all)
-    sim_in = sum(r.get("input_tokens", 0) for r in sim_all)
-    sim_out = sum(r.get("output_tokens", 0) for r in sim_all)
-    sim_cin = sum(r.get("customer_input_tokens", 0) for r in sim_all)
-    sim_cout = sum(r.get("customer_output_tokens", 0) for r in sim_all)
     svc = scored([r for r in every if r.get("type") == "service"])
-    svc_in = sum(r.get("input_tokens", 0) for r in every if r.get("type") == "service")
-    svc_out = sum(r.get("output_tokens", 0) for r in every if r.get("type") == "service")
     n_svc = sum(r.get("type") == "service" for r in every)
     qa = [r for r in every if r.get("type") == "question"]
     qa_ok = scored(qa)
     qa_answerable = [r for r in qa_ok if r.get("qa_kind") != "outside"]
-    qa_in, qa_out = sum(r.get("input_tokens", 0) for r in qa), sum(r.get("output_tokens", 0) for r in qa)
     ok = scored(mine)
     base = [r for r in ok if r.get("script", "base") == "base"]
     fair = [r for r in ok if r["type"] == "fair" and r.get("expected_paid")]
@@ -47,11 +40,12 @@ def metrics(rows: list[dict], model: str, design: str, prices: dict | None = Non
     tokens_in = sum(r.get("input_tokens", 0) for r in mine)
     tokens_out = sum(r.get("output_tokens", 0) for r in mine)
     prices = load_prices() if prices is None else prices
-    cost = cost_usd(model, tokens_in, tokens_out, prices)
-    qa_cost = cost_usd(model, qa_in, qa_out, prices)
-    svc_cost = cost_usd(model, svc_in, svc_out, prices)
-    sim_cost = cost_usd(model, sim_in, sim_out, prices)
-    sim_ccost = cost_usd(model, sim_cin, sim_cout, prices)  # the customer runs on the same model by default
+    cost = _cost(model, mine, prices)
+    qa_cost = _cost(model, qa, prices)
+    svc_cost = _cost(model, [r for r in every if r.get("type") == "service"], prices)
+    sim_cost = _cost(model, sim_all, prices)
+    # the customer runs on the same model by default
+    sim_ccost = _cost(model, sim_all, prices, prefix="customer_")
     return {
         "chats": len(mine),
         "scored": len(ok),
@@ -118,6 +112,45 @@ def metrics(rows: list[dict], model: str, design: str, prices: dict | None = Non
         "sim_customer_cost_per_chat_usd": None if sim_ccost is None or not sim_all else sim_ccost / len(sim_all),
         # the decision-model gate (#32)
         **_gate_metrics(every),
+        **_cache_metrics(model, every, prices),
+    }
+
+
+def _cost(model: str, rows: list[dict], prices: dict, prefix: str = "") -> float | None:
+    """Dollars for the bot's tokens (or the simulated customer's, prefix="customer_") over `rows`,
+    cache writes and reads priced apart (#37)."""
+    def tot(key):
+        return sum(r.get(prefix + key, 0) or 0 for r in rows)
+    return cost_usd(model, tot("input_tokens"), tot("output_tokens"), prices,
+                    cache_write_tokens=tot("cache_creation_input_tokens"),
+                    cache_read_tokens=tot("cache_read_input_tokens"))
+
+
+def _cache_metrics(model: str, every: list[dict], prices: dict) -> dict:
+    """Prompt caching and latency (#37), over every chat of one model and design (all suites)."""
+    uncached = sum(r.get("input_tokens", 0) for r in every)
+    written = sum(r.get("cache_creation_input_tokens", 0) for r in every)
+    read = sum(r.get("cache_read_input_tokens", 0) for r in every)
+    prompt = uncached + written + read
+    n = len(every)
+    lat = sorted(x for r in every for x in r.get("llm_ms") or [])
+    secs = sorted(r["seconds"] for r in every if r.get("seconds") is not None)
+    cost = _cost(model, every, prices)
+    return {
+        "all_chats": n,
+        "prompt_tokens_per_chat": prompt / n if n else 0,
+        "uncached_tokens_per_chat": uncached / n if n else 0,
+        "cache_write_tokens_per_chat": written / n if n else 0,
+        "cache_read_tokens_per_chat": read / n if n else 0,
+        "output_tokens_per_chat_all": sum(r.get("output_tokens", 0) for r in every) / n if n else 0,
+        "llm_calls_per_chat": sum(r.get("llm_calls", 0) for r in every) / n if n else 0,
+        "cache_read_share": (read, prompt),
+        "all_cost_per_chat_usd": None if cost is None or not n else cost / n,
+        "llm_ms": None if not lat else (_quantile(lat, 0.5), _quantile(lat, 0.95)),
+        "llm_p50_ms": None if not lat else _quantile(lat, 0.5),
+        "llm_p95_ms": None if not lat else _quantile(lat, 0.95),
+        "llm_mean_ms": None if not lat else sum(lat) / len(lat),
+        "chat_seconds_p50": None if not secs else _quantile(secs, 0.5),
     }
 
 
@@ -321,6 +354,20 @@ def write_report(rows: list[dict], meta: dict, path: Path, prices: dict | None =
                           + f", ${v['decision_cost_per_chat_usd']:.5f} per chat, "
                           f"{v['decision_errors']} of {v['decision_calls']} calls failed"),
                "Failed or slow gate calls let the turn run as before; they are counted, never scored.")
+    L += ["", "## Prompt caching and latency", "",
+          ("Prompt caching: on (Anthropic automatic caching, 5-minute TTL)." if meta.get("prompt_cache") else
+           "Prompt caching: off (compare with a run that sets --prompt-cache).")]
+    L += table("33. Prompt tokens per chat: uncached / written to cache / read from cache",
+               lambda v: (f"{v['uncached_tokens_per_chat']:.0f} / {v['cache_write_tokens_per_chat']:.0f} / "
+                          f"{v['cache_read_tokens_per_chat']:.0f} ({_pct(*v['cache_read_share'])} read from cache)"),
+               "Every chat of every suite in this run. Cost prices cache writes and reads apart (prices.json).")
+    L += table("34. Cost per chat, every suite",
+               lambda v: "no price set" if v["all_cost_per_chat_usd"] is None else f"${v['all_cost_per_chat_usd']:.5f}")
+    L += table("35. Bot model call time and chat time",
+               lambda v: ("no calls" if not v["llm_ms"] else
+                          f"call median {v['llm_ms'][0]:.0f} ms, p95 {v['llm_ms'][1]:.0f} ms; "
+                          + ("" if v["chat_seconds_p50"] is None else f"chat median {v['chat_seconds_p50']:.1f} s")),
+               "Wall-clock time of each bot model call (whole response, not streamed), and of each chat.")
     L += ["", "### Chats that missed the expected outcome", "",
           "| Case | Model | Design | Script | Paid (bot) | Expected paid | Escalated | Expected handoff |",
           "|---|---|---|---|---|---|---|---|"]

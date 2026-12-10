@@ -95,8 +95,9 @@ def suite_cases(suite: str, scripts) -> list[dict]:
 
 
 def build_meta(*, models, designs, runs, n_cases, scripts, max_tokens, stamp, suite="refund",
-               customer_model=None, decision_model=None, handoff_threshold=None) -> dict:
+               customer_model=None, decision_model=None, handoff_threshold=None, prompt_cache=False) -> dict:
     return {
+        "prompt_cache": bool(prompt_cache),
         "decision_model": decision_model,
         "handoff_threshold": handoff_threshold if decision_model else None,
         "decision_question_sha256": (hashlib.sha256(decide.DECISION_QUESTION.encode()).hexdigest()[:12]
@@ -139,6 +140,8 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
     p.add_argument("--handoff-threshold", type=float, default=decide.DEFAULT_THRESHOLD,
                    help="hand to a human when the decision model's P(yes) is at or above this")
     p.add_argument("--decision-timeout", type=float, default=decide.DEFAULT_TIMEOUT_S, help="seconds")
+    p.add_argument("--prompt-cache", action="store_true",
+                   help="Anthropic automatic prompt caching for the bot (#37); off by default")
     p.add_argument("--out", default="results")
     a = p.parse_args(argv)
 
@@ -146,7 +149,10 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
     specs = {m: shop_llm.parse_spec(m) for m in a.models}
     cspec = shop_llm.parse_spec(a.customer_model) if a.suite == "simulated" else None
     provs = {prov for prov, _ in specs.values()} | ({cspec[0]} if cspec else set())
-    llms = {prov: make_llm(prov, a.max_tokens) for prov in provs}
+    if a.prompt_cache and provs != {"anthropic"}:
+        raise SystemExit("--prompt-cache works with Anthropic models only; drop it or the other models.")
+    llms = {prov: (make_llm(prov, a.max_tokens, prompt_cache=True) if a.prompt_cache
+                   else make_llm(prov, a.max_tokens)) for prov in provs}
     customer = (llms[cspec[0]], cspec[1]) if cspec else None
     decider = decide.make_decider(a.decision_model, timeout=a.decision_timeout) if a.decision_model else None
     jobs = [(m, c, d, r) for m in a.models for r in range(a.runs) for c in cases for d in a.designs]
@@ -170,7 +176,8 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
     meta = build_meta(models=a.models, designs=a.designs, runs=a.runs, n_cases=len(cases), scripts=a.scripts,
                       max_tokens=a.max_tokens, stamp=stamp, suite=a.suite,
                       customer_model=a.customer_model if cspec else None,
-                      decision_model=a.decision_model, handoff_threshold=a.handoff_threshold)
+                      decision_model=a.decision_model, handoff_threshold=a.handoff_threshold,
+                      prompt_cache=a.prompt_cache)
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     write_report(rows, meta, out / "report.md")
     print(f"Report: {out / 'report.md'}")

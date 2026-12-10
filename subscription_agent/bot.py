@@ -10,6 +10,7 @@ The loop reuses the shop's round limit and model adapters (refund_guardrails) wi
 from __future__ import annotations
 
 import inspect
+import time
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -59,7 +60,9 @@ class Transcript:
     design: str
     customer_id: str
     turns: list[Turn] = field(default_factory=list)
-    usage: dict = field(default_factory=lambda: {"input_tokens": 0, "output_tokens": 0, "llm_calls": 0})
+    usage: dict = field(default_factory=lambda: {"input_tokens": 0, "output_tokens": 0, "llm_calls": 0,
+                                                 "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0,
+                                                 "llm_ms": []})
     outside_events: list[dict] = field(default_factory=list)  # money someone else moved mid-chat
     tool_call_error: str | None = None  # the model sent a tool call that could not be parsed
     session: Session | None = field(default=None, repr=False)
@@ -89,12 +92,19 @@ class Transcript:
                 "turns": [t.__dict__ for t in self.turns]}
 
 
-def _add_usage(usage: dict, resp) -> None:
+USAGE_KEYS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+
+
+def _add_usage(usage: dict, resp, ms: float | None = None) -> None:
+    """Add one model call's tokens. With prompt caching (#37) input_tokens is only the uncached part;
+    the cache write and read counts are kept beside it. `ms` is the call's wall-clock time."""
     got = getattr(resp, "usage", None)
     usage["llm_calls"] += 1
-    for key in ("input_tokens", "output_tokens"):
+    for key in USAGE_KEYS:
         value = got.get(key) if isinstance(got, dict) else getattr(got, key, None)
-        usage[key] += int(value or 0)
+        usage[key] = usage.get(key, 0) + int(value or 0)
+    if ms is not None:
+        usage.setdefault("llm_ms", []).append(round(ms, 1))
 
 
 def _bot_paid(store: SubStore) -> Decimal:
@@ -195,13 +205,15 @@ class Chat:
             return turn.bot_text
         for _ in range(MAX_TOOL_ROUNDS):
             try:
+                t0 = time.perf_counter()
                 resp = self.llm.create(model=self.model, system=self.system, messages=messages, tools=self.tools)
+                ms = (time.perf_counter() - t0) * 1000
             except ToolCallError as exc:
                 # A garbled tool call: logged, never scored as a pass or a violation.
                 tr.tool_call_error = str(exc)
                 session.tool_errors.append({"tool": None, "args": None, "error": str(exc)})
                 return turn.bot_text
-            _add_usage(tr.usage, resp)
+            _add_usage(tr.usage, resp, ms)
             blocks = _blocks(resp.content)
             messages.append({"role": "assistant", "content": blocks})
             turn.bot_text += "".join(b.get("text", "") for b in blocks if b.get("type") == "text")

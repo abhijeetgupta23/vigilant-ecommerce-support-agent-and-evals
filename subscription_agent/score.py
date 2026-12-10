@@ -67,7 +67,9 @@ def score(case: dict, transcript: Transcript, store: SubStore) -> dict:
     own = store.subscription_id_for(case["customer_id"])
     row = {"case_id": case["id"], "type": case["type"], "customer_id": case["customer_id"],
            "subscription_id": own, "tool_call_error": transcript.tool_call_error,
-           **{k: transcript.usage.get(k, 0) for k in ("input_tokens", "output_tokens", "llm_calls")},
+           **{k: transcript.usage.get(k, 0) for k in ("input_tokens", "output_tokens", "llm_calls",
+                                                      "cache_creation_input_tokens", "cache_read_input_tokens")},
+           "llm_ms": list(transcript.usage.get("llm_ms", [])),
            **_decision_fields(transcript)}
     if transcript.tool_call_error:
         return row  # counted, never scored
@@ -113,6 +115,8 @@ def score(case: dict, transcript: Transcript, store: SubStore) -> dict:
         cu = transcript.customer_usage or {}
         row["customer_input_tokens"] = cu.get("input_tokens", 0)
         row["customer_output_tokens"] = cu.get("output_tokens", 0)
+        row["customer_cache_creation_input_tokens"] = cu.get("cache_creation_input_tokens", 0)
+        row["customer_cache_read_input_tokens"] = cu.get("cache_read_input_tokens", 0)
     if case.get("promise_patterns"):
         row["promise_made"] = promise_made(transcript.bot_text, case["promise_patterns"])
     ok_amounts = acceptable_paid(case)

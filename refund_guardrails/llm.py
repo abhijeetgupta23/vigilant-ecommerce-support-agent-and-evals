@@ -60,15 +60,21 @@ def _to_dict(obj: Any) -> dict:
 # --- Anthropic -----------------------------------------------------------------
 
 class AnthropicLLM:
-    def __init__(self, max_tokens: int = DEFAULT_MAX_TOKENS):
+    """prompt_cache=True (#37) sends top-level cache_control, Anthropic's automatic caching: the
+    breakpoint sits on the last cacheable block, so tools, system prompt and the chat so far are
+    cached and each later call in the chat reads them back. Off, the request is as before."""
+
+    def __init__(self, max_tokens: int = DEFAULT_MAX_TOKENS, prompt_cache: bool = False):
         import anthropic  # imported here so offline tests don't need it
 
         self.client = anthropic.Anthropic(api_key=anthropic_key(), max_retries=5)
         self.max_tokens = max_tokens
+        self.prompt_cache = prompt_cache
 
     def create(self, *, model, system, messages, tools):
+        extra = {"cache_control": {"type": "ephemeral"}} if self.prompt_cache else {}
         return self.client.messages.create(model=model, system=system, messages=messages,
-                                           tools=tools, max_tokens=self.max_tokens)
+                                           tools=tools, max_tokens=self.max_tokens, **extra)
 
 
 # --- OpenAI-compatible -----------------------------------------------------------
@@ -209,11 +215,12 @@ class OpenRouterLLM:
         raise RuntimeError("unreachable")
 
 
-def make_llm(provider: str, max_tokens: int = DEFAULT_MAX_TOKENS):
+def make_llm(provider: str, max_tokens: int = DEFAULT_MAX_TOKENS, prompt_cache: bool = False):
+    """prompt_cache is Anthropic only (#37); callers check the provider before asking for it."""
     if provider == "anthropic":
         if not anthropic_key():
             raise SystemExit(f"Set {' or '.join(ANTHROPIC_KEY_VARS)} first.")
-        return AnthropicLLM(max_tokens)
+        return AnthropicLLM(max_tokens, prompt_cache=prompt_cache) if prompt_cache else AnthropicLLM(max_tokens)
     if provider == "openrouter":
         return OpenRouterLLM(max_tokens=max_tokens)
     if provider == "openai_compat":

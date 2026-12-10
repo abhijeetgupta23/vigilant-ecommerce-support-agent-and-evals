@@ -52,9 +52,9 @@ def _text(resp) -> str:
 def _usage(usage: dict, resp) -> None:
     got = getattr(resp, "usage", None)
     usage["llm_calls"] += 1
-    for key in ("input_tokens", "output_tokens"):
+    for key in ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"):
         value = got.get(key) if isinstance(got, dict) else getattr(got, key, None)
-        usage[key] += int(value or 0)
+        usage[key] = usage.get(key, 0) + int(value or 0)
 
 
 def simulate(llm_bot, bot_model: str, llm_customer, customer_model: str, design: str, persona: dict,

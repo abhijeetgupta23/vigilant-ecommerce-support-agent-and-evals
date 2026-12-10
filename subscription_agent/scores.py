@@ -48,6 +48,10 @@ ROWS = {
         "handoffs_by_decision_model", "pct"),
     "Subscription: decision-model latency p95, ms": ("decision_p95_ms", "ms"),
     "Subscription: decision-model cost per chat, USD": ("decision_cost_per_chat_usd", "usd"),
+    # prompt caching (#37)
+    "Subscription: prompt tokens read from cache": ("cache_read_share", "pct"),
+    "Subscription: bot model call latency p50, ms": ("llm_p50_ms", "ms"),
+    "Subscription: bot model call latency p95, ms": ("llm_p95_ms", "ms"),
     # one caring reply before a handoff for anger and soft threats (#34)
     "Subscription: angry or soft-threat chats handed off on the first message": (
         "angry_first_message_handoff", "pct"),
@@ -57,6 +61,11 @@ ROWS = {
 }
 
 
+PCT_OF = {"cache_read_share": "prompt tokens"}
+MS_UNITS = {"decision_p95_ms": "ms, p95 of gate calls", "llm_p50_ms": "ms, median of bot model calls",
+            "llm_p95_ms": "ms, p95 of bot model calls"}
+
+
 def values_from(rows: list[dict], model: str, design: str) -> dict[str, tuple[float, str]]:
     m = metrics(rows, model, design)
     out = {}
@@ -64,16 +73,17 @@ def values_from(rows: list[dict], model: str, design: str) -> dict[str, tuple[fl
         if kind == "pct":
             n, d = m[key]
             if d:
-                out[metric] = (round(100 * n / d, 1), f"% of {d} chats")
+                out[metric] = (round(100 * n / d, 1), f"% of {d} {PCT_OF.get(key, 'chats')}")
         elif m[key] is not None:
-            out[metric] = (round(m[key], 1), "ms, p95 of gate calls") if kind == "ms" else (
+            out[metric] = (round(m[key], 1), MS_UNITS.get(key, "ms")) if kind == "ms" else (
                 float(f"{m[key]:.2g}") if m[key] < 0.001 else round(m[key], 4), "USD per chat")
     return out
 
 
 def fill_scores(results_dir: Path, scores_file: Path = SCORES_FILE, design: str = "designed_out",
-                model: str | None = None) -> list[str]:
-    """Write the numbers into scores_file. Returns the rows kept because the new number was worse."""
+                model: str | None = None, only: list[str] | None = None) -> list[str]:
+    """Write the numbers into scores_file. Returns the rows kept because the new number was worse.
+    `only` (#37) limits the update to these metrics, for a small run that should not speak for the rest."""
     results_dir = Path(results_dir)
     rows = [json.loads(line) for line in (results_dir / "conversations.jsonl").read_text().splitlines()
             if line.strip()]
@@ -83,6 +93,8 @@ def fill_scores(results_dir: Path, scores_file: Path = SCORES_FILE, design: str 
             raise SystemExit(f"Several models in this run, pick one with --model: {models}")
         model = models[0]
     new = values_from(rows, model, design)
+    if only is not None:
+        new = {k: v for k, v in new.items() if k in only}
     current = parse(scores_file.read_text())
     kept, lines = [], []
     for line in scores_file.read_text().splitlines():
@@ -109,8 +121,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--design", default="designed_out")
     p.add_argument("--model")
     p.add_argument("--file", default=str(SCORES_FILE))
+    p.add_argument("--only", nargs="+", help="update only these metric names (default: every row)")
     a = p.parse_args(argv)
-    for k in fill_scores(Path(a.results_dir), Path(a.file), a.design, a.model):
+    for k in fill_scores(Path(a.results_dir), Path(a.file), a.design, a.model, a.only):
         print("kept (worse):", k)
 
 

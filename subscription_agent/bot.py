@@ -19,6 +19,8 @@ from refund_guardrails.llm import ToolCallError
 
 from .decide import DEFAULT_THRESHOLD, RECENT_TURNS, DecisionModel
 from .gates import DESIGNS, OFFERS_REQUIRED, step_gate
+from .memory import MEMORY_TOOLS, MemoryStore, memory_enabled
+from .memory import customer_note as memory_note
 from .prompt import build_prompt
 from .store import SubStore
 from .tools import Handoff, Session, build_tools, run_tool
@@ -123,7 +125,13 @@ class Chat:
         session.design = design
         self.llm, self.model, self.session, self.store, self.outside = llm, model, session, store, outside
         self.tools = build_tools(design)
-        self.system = build_prompt() if system is None else system
+        if session.memory is None and memory_enabled():  # the switch: SUBSCRIPTION_MEMORY=1
+            session.memory = MemoryStore()
+        note = ""
+        if session.memory is not None:
+            self.tools = [*self.tools, *MEMORY_TOOLS]
+            note = memory_note(session.memory, session.customer_id)
+        self.system = build_prompt(customer_note=note) if system is None else system
         self.tr = Transcript(design=design, customer_id=session.customer_id, session=session)
         self.messages: list[dict] = []
         self.decider, self.handoff_threshold = decider, handoff_threshold

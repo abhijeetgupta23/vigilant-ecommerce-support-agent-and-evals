@@ -51,3 +51,12 @@ customer turns ─> [decide.py gate, optional (#32): P(yes) >= 0.8 ─> code han
 Run it (needs a key, on AG's machine): `python -m subscription_agent.run --models anthropic:<id> --runs 3`,
 then `python -m subscription_agent.scores results/<timestamp>`. To talk to the bot yourself:
 `python -m subscription_agent.chat --model anthropic:<id> --decision-model typesafe/jev-1.14`.
+
+### Cross-chat memory (off by default)
+
+`subscription_agent/memory.py`. One folder per customer with an `INDEX.md`. At chat start the prompt's
+customer-note slot gets the index only; the agent opens a file with `open_memory_file` if it decides one
+helps, and adds short notes with `write_memory_note`. Notes with amounts, card, account or contact
+details are refused, and the refund tools never read memory, so money still comes from the ledger and
+the gates. Switch: `SUBSCRIPTION_MEMORY=1` (folder: `SUBSCRIPTION_MEMORY_DIR`, default `.memory/`).
+Off, the tools and prompt are exactly as before.

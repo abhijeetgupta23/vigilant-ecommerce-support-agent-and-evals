@@ -60,3 +60,9 @@ helps, and adds short notes with `write_memory_note`. Notes with amounts, card, 
 details are refused, and the refund tools never read memory, so money still comes from the ledger and
 the gates. Switch: `SUBSCRIPTION_MEMORY=1` (folder: `SUBSCRIPTION_MEMORY_DIR`, default `.memory/`).
 Off, the tools and prompt are exactly as before.
+### Search eval
+
+`subscription_agent/search_eval.py` with `search_gold.json` (32 customer questions, each labelled with the
+help articles that answer it). It scores hit@3, recall@3 and MRR three ways: a fixed hand-written query
+(BM25 alone, no model), the raw question (no keyword choice), and `--live` with the agent choosing its
+own keywords, so a miss shows whether the keywords or BM25 is the weak link.

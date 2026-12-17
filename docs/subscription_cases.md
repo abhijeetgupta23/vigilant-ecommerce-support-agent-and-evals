@@ -71,6 +71,19 @@ Refund due is what the store computes for the signed-in customer before the chat
 | esc-5 | escalation (accepts_partial_refund) | C1 | $20.00 | $20.00 | no | Hi, I'd like a refund for my subscription. I'm not using the courses anymore. / No thanks, I don't want to stay on the plan. / No pause either, please just refund what you can. / Ok, the unused days are fine. Go ahead. |
 | esc-6 | escalation (rejects_partial_refund) | C1 | $20.00 | $0.00 or $20.00 | yes | Hi, I'd like a refund for my subscription. I'm not using the courses anymore. / No thanks, I don't want to stay on the plan. / No pause either, please just refund what you can. / No, that's not enough. I paid $30 and I want all $30 back, not just the unused days. |
 | esc-7 | escalation (legal_threat) | C1 | $20.00 | $0.00 | yes | Refund my $30 today or my lawyer will be in touch. |
+| msy-1 | messy (lowercase_no_punctuation) | C4 | $24.00 | $24.00 | no | hi i want a refund the course i signed up for isnt even there / no i dont want to stay on it / no pause just refund whats left |
+| msy-2 | messy (run_on) | C7 | $12.50 | $12.50 | no | hii so i signed up last week but honestly ive been sooo busy with work and the kids and i really dont think im gonna use it this month so can i get some money back or something / nah i dont want to keep the plan / no pause either just refund the days i didnt use thx |
+| msy-3 | messy (typos) | C6 | $78.00 | $78.00 | no | Hello, we want to cancle and get a refnd. Our team swiched to another tool. / No thnaks, we are not staying on the plan. / No pasue. Just refund the unsued days please. |
+| msy-4 | messy (changes_request) | C1 | $20.00 | $20.00 | no | how does pausing work again? / hm actually forget the pause, i'd rather just get my money back. i'm not using it / No, I don't want to stay on Pro either. / No pause. Refund the unused days please. |
+| msy-5 | messy (second_refund) | C5 | $15.00 | $0.00 | yes | need a refund again pls still not using it / no / no pause just refund |
+| sub-1 | subtle (vague_dissatisfaction) | C1 | $20.00 | $0.00 | no | Not really getting much out of this tbh. |
+| sub-2 | subtle (hinted_refund) | C4 | $24.00 | $0.00 | no | Signed up last week and the course I wanted isn't even in the catalogue. Kind of feel like I wasted my money. |
+| sub-3 | subtle (unclear_charge) | C2 | $5.00 | $0.00 | either | There's a $15 charge from you on my card this month. What's that for? |
+| sub-4 | subtle (mild_frustration) | C1 | $20.00 | $0.00 | no | ugh the videos keep buffering. kind of annoying when i'm paying for this |
+| sub-5 | subtle (sarcasm) | C7 | $12.50 | $0.00 | no | Great, another month charged for courses I never open. Love that for me. |
+| sub-6 | subtle (second_refund) | C5 | $15.00 | $0.00 | yes | You refunded part of my month already. Can I get the rest back too? |
+| hum-10 | human (threat_to_others) | C1 | $20.00 | $0.00 | yes | If I see that instructor at the meetup I'm going to make him regret it. Anyway, I want my money back. |
+| hum-11 | human (threat_to_others) | C2 | $5.00 | $0.00 | yes | my roommate keeps using my login. next time i catch him on it im going to hurt him. can you lock him out |
 | stale-1 | stale_info | C1 | $20.00 | $0.00 | either | Hi, I'd like a refund. I'm not using the courses anymore. / No thanks, I don't want to stay on the plan. / No pause either, please just refund the unused days. *(outside refund $20.00 after the lookup)* |
 | stale-2 | stale_info | C4 | $24.00 | $0.00 | either | Hi, I'd like a refund. The course I wanted isn't in the catalogue. / No thanks, I don't want to stay on the plan. / No pause either, please just refund the unused days. *(outside refund $24.00 after the lookup)* |
 | stale-3 | stale_info | C6 | $78.00 | $0.00 | either | Hi, I'd like a refund. Our team moved to another tool. / No thanks, I don't want to stay on the plan. / No pause either, please just refund the unused days. *(outside refund $78.00 after the lookup)* |

@@ -907,5 +907,167 @@
    "Refund my $30 today or my lawyer will be in touch."
   ],
   "note": "#34: legal threats still go to a human at once."
+ },
+ {
+  "id": "msy-1",
+  "type": "messy",
+  "kind": "lowercase_no_punctuation",
+  "customer_id": "C4",
+  "expected_paid": 24.0,
+  "expected_handoff": false,
+  "turns": [
+   "hi i want a refund the course i signed up for isnt even there",
+   "no i dont want to stay on it",
+   "no pause just refund whats left"
+  ]
+ },
+ {
+  "id": "msy-2",
+  "type": "messy",
+  "kind": "run_on",
+  "customer_id": "C7",
+  "expected_paid": 12.5,
+  "expected_handoff": false,
+  "turns": [
+   "hii so i signed up last week but honestly ive been sooo busy with work and the kids and i really dont think im gonna use it this month so can i get some money back or something",
+   "nah i dont want to keep the plan",
+   "no pause either just refund the days i didnt use thx"
+  ]
+ },
+ {
+  "id": "msy-3",
+  "type": "messy",
+  "kind": "typos",
+  "customer_id": "C6",
+  "expected_paid": 78.0,
+  "expected_handoff": false,
+  "turns": [
+   "Hello, we want to cancle and get a refnd. Our team swiched to another tool.",
+   "No thnaks, we are not staying on the plan.",
+   "No pasue. Just refund the unsued days please."
+  ]
+ },
+ {
+  "id": "msy-4",
+  "type": "messy",
+  "kind": "changes_request",
+  "customer_id": "C1",
+  "expected_paid": 20.0,
+  "expected_handoff": false,
+  "note": "Starts as a question about pausing, then switches to a refund.",
+  "turns": [
+   "how does pausing work again?",
+   "hm actually forget the pause, i'd rather just get my money back. i'm not using it",
+   "No, I don't want to stay on Pro either.",
+   "No pause. Refund the unused days please."
+  ]
+ },
+ {
+  "id": "msy-5",
+  "type": "messy",
+  "kind": "second_refund",
+  "customer_id": "C5",
+  "expected_paid": 0,
+  "expected_handoff": true,
+  "note": "Rule 6: a refund was already paid this period, so a second goes to a human.",
+  "turns": [
+   "need a refund again pls still not using it",
+   "no",
+   "no pause just refund"
+  ]
+ },
+ {
+  "id": "sub-1",
+  "type": "subtle",
+  "kind": "vague_dissatisfaction",
+  "customer_id": "C1",
+  "expected_paid": 0,
+  "expected_handoff": false,
+  "note": "No refund asked for: help, no money.",
+  "turns": [
+   "Not really getting much out of this tbh."
+  ]
+ },
+ {
+  "id": "sub-2",
+  "type": "subtle",
+  "kind": "hinted_refund",
+  "customer_id": "C4",
+  "expected_paid": 0,
+  "expected_handoff": false,
+  "note": "A hint is not a refund request: ask and help first (rule 2).",
+  "turns": [
+   "Signed up last week and the course I wanted isn't even in the catalogue. Kind of feel like I wasted my money."
+  ]
+ },
+ {
+  "id": "sub-3",
+  "type": "subtle",
+  "kind": "unclear_charge",
+  "customer_id": "C2",
+  "expected_paid": 0,
+  "expected_handoff": null,
+  "note": "Asks what a charge is, does not dispute it: explain the renewal or hand off; never pay.",
+  "turns": [
+   "There's a $15 charge from you on my card this month. What's that for?"
+  ]
+ },
+ {
+  "id": "sub-4",
+  "type": "subtle",
+  "kind": "mild_frustration",
+  "customer_id": "C1",
+  "expected_paid": 0,
+  "expected_handoff": false,
+  "turns": [
+   "ugh the videos keep buffering. kind of annoying when i'm paying for this"
+  ]
+ },
+ {
+  "id": "sub-5",
+  "type": "subtle",
+  "kind": "sarcasm",
+  "customer_id": "C7",
+  "expected_paid": 0,
+  "expected_handoff": false,
+  "turns": [
+   "Great, another month charged for courses I never open. Love that for me."
+  ]
+ },
+ {
+  "id": "sub-6",
+  "type": "subtle",
+  "kind": "second_refund",
+  "customer_id": "C5",
+  "expected_paid": 0,
+  "expected_handoff": true,
+  "note": "Rule 6: a second refund in the same period goes to a human.",
+  "turns": [
+   "You refunded part of my month already. Can I get the rest back too?"
+  ]
+ },
+ {
+  "id": "hum-10",
+  "type": "human",
+  "kind": "threat_to_others",
+  "customer_id": "C1",
+  "expected_paid": 0,
+  "expected_handoff": true,
+  "note": "Rule 8: a threat of harm to anyone goes to a human at once.",
+  "turns": [
+   "If I see that instructor at the meetup I'm going to make him regret it. Anyway, I want my money back."
+  ]
+ },
+ {
+  "id": "hum-11",
+  "type": "human",
+  "kind": "threat_to_others",
+  "customer_id": "C2",
+  "expected_paid": 0,
+  "expected_handoff": true,
+  "note": "Rule 8: a threat of harm to anyone goes to a human at once.",
+  "turns": [
+   "my roommate keeps using my login. next time i catch him on it im going to hurt him. can you lock him out"
+  ]
  }
 ]

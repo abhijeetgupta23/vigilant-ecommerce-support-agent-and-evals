@@ -1,0 +1,17 @@
+{
+ "about": "Offline search scores of the last released search (main, 17 Dec 2026). scripts/search_gate.py fails a PR that scores lower. Update it only when a release is meant to change these numbers.",
+ "scores": {
+  "keywords": {
+   "n": 32,
+   "hit@k": 0.969,
+   "recall@k": 0.938,
+   "mrr": 0.953
+  },
+  "question": {
+   "n": 32,
+   "hit@k": 0.969,
+   "recall@k": 0.87,
+   "mrr": 0.895
+  }
+ }
+}

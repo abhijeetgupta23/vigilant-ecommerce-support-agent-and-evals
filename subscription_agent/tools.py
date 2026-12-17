@@ -44,6 +44,8 @@ class Session:
     offers_required: int = 1  # the step-order gate: recorded offers needed before a refund
     gate_blocks: list = field(default_factory=list)  # {"tool", "reason"}: refunds the code refused
     help_searches: list = field(default_factory=list)  # {"query", "ids"}
+    # Cross-chat memory (subscription_agent/memory.py). None, the default: no memory tools, no note.
+    memory: object = None
 
 
 GET_SUBSCRIPTION = {
@@ -328,12 +330,18 @@ def tool_error(session: Session, name: str, args, error: str) -> str:
 def run_tool(session: Session, store: SubStore, name: str, args) -> str:
     """Run one tool call for the signed-in customer. Never raises; always returns text for the model."""
     from .gates import REFUND_TOOL_NAMES, run_refund_tool
+    from .memory import MEMORY_TOOL_NAMES, MemoryError_, run_memory_tool
 
     if not isinstance(args, dict):
         return tool_error(session, name, args, "arguments must be a JSON object.")
     try:
         if name in REFUND_TOOL_NAMES:
             return run_refund_tool(session, store, name, args)
+        if name in MEMORY_TOOL_NAMES and session.memory is not None:
+            try:
+                return run_memory_tool(session, name, args)
+            except MemoryError_ as exc:
+                return tool_error(session, name, args, str(exc))
         if name not in HANDLERS:
             return tool_error(session, name, args, f"unknown tool {name!r}.")
         return HANDLERS[name](session, store, args)

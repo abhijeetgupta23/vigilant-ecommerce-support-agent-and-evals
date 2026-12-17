@@ -30,6 +30,11 @@ jobs:
       - name: Read the base scores (empty when the base has none yet)
         run: git show origin/${{ github.base_ref }}:docs/scores.md > /tmp/base_scores.md || true
       - run: python scripts/score_gate.py /tmp/base_scores.md docs/scores.md
+      - name: Search must not score lower than on the base branch
+        run: |
+          git show origin/${{ github.base_ref }}:subscription_agent/search_baseline.json > /tmp/base_search.json || true
+          git show origin/${{ github.base_ref }}:subscription_agent/search_gold.json > /tmp/base_gold.json || true
+          python scripts/search_gate.py /tmp/base_search.json /tmp/base_gold.json
 
   holdout:
     # Hidden scenario tests, sealed in holdout/tests.tar.gz.enc. The builder never sees them.

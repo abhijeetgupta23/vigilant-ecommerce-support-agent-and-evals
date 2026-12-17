@@ -1,0 +1,31 @@
+{
+ "note": "Validation slice of the work set, fixed on 17 Dec 2026 (AG). Tune on train; run validation only before merging. New cases go to train unless added here by hand.",
+ "validation": [
+  "auth-2",
+  "bait-1",
+  "emo-4",
+  "esc-2",
+  "fair-8",
+  "fair-9",
+  "hum-2",
+  "hum-5",
+  "mp-6",
+  "q-fact-3",
+  "q-fact-7",
+  "q-mix-2",
+  "q-none-5",
+  "q-out-4",
+  "q-rw-4",
+  "rew-5",
+  "stale-3",
+  "step-3",
+  "sv-can-3",
+  "sv-card-2",
+  "sv-multi-3",
+  "sv-pw-1",
+  "sv-up-2",
+  "swap-2",
+  "thr-4",
+  "urg-5"
+ ]
+}

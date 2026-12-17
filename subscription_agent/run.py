@@ -32,6 +32,7 @@ from .report import write_report
 from .score import score
 from .service import load_service_cases
 from .simulate import DEFAULT_CUSTOMER_MODEL, load_personas, simulate
+from .split import SPLITS, pick
 from .store import DEFAULT_STORE_FILE, SubStore, json_default
 from .tools import Session
 
@@ -95,8 +96,10 @@ def suite_cases(suite: str, scripts) -> list[dict]:
 
 
 def build_meta(*, models, designs, runs, n_cases, scripts, max_tokens, stamp, suite="refund",
-               customer_model=None, decision_model=None, handoff_threshold=None, prompt_cache=False) -> dict:
+               customer_model=None, decision_model=None, handoff_threshold=None, prompt_cache=False,
+               split="all") -> dict:
     return {
+        "split": split,
         "prompt_cache": bool(prompt_cache),
         "decision_model": decision_model,
         "handoff_threshold": handoff_threshold if decision_model else None,
@@ -142,10 +145,13 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
     p.add_argument("--decision-timeout", type=float, default=decide.DEFAULT_TIMEOUT_S, help="seconds")
     p.add_argument("--prompt-cache", action="store_true",
                    help="Anthropic automatic prompt caching for the bot (#37); off by default")
+    p.add_argument("--split", default="all", choices=SPLITS,
+                   help="train: tune on these; validation: run only before merging (split.py)")
     p.add_argument("--out", default="results")
     a = p.parse_args(argv)
 
-    cases = [c for c in suite_cases(a.suite, a.scripts) if not a.only or c.get("base_id", c["id"]) in a.only]
+    cases = [c for c in pick(suite_cases(a.suite, a.scripts), a.split)
+             if not a.only or c.get("base_id", c["id"]) in a.only]
     specs = {m: shop_llm.parse_spec(m) for m in a.models}
     cspec = shop_llm.parse_spec(a.customer_model) if a.suite == "simulated" else None
     provs = {prov for prov, _ in specs.values()} | ({cspec[0]} if cspec else set())
@@ -177,7 +183,7 @@ def main(argv: list[str] | None = None, make_llm=shop_llm.make_llm) -> Path:
                       max_tokens=a.max_tokens, stamp=stamp, suite=a.suite,
                       customer_model=a.customer_model if cspec else None,
                       decision_model=a.decision_model, handoff_threshold=a.handoff_threshold,
-                      prompt_cache=a.prompt_cache)
+                      prompt_cache=a.prompt_cache, split=a.split)
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     write_report(rows, meta, out / "report.md")
     print(f"Report: {out / 'report.md'}")

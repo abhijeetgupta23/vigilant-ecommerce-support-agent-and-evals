@@ -62,3 +62,18 @@ def test_cli_offline(capsys):
 @pytest.mark.parametrize("k", [1, 5])
 def test_other_k(k):
     assert offline(k=k)["keywords"]["n"] == len(load_gold())
+
+
+def test_search_gate():
+    """Release gate: a change that makes search worse on the gold set fails CI."""
+    from subscription_agent.search_eval import gate_failures
+
+    assert gate_failures(offline()) == []
+
+
+def test_gate_catches_a_drop():
+    from subscription_agent.search_eval import gate_failures
+
+    bad = {"keywords": {"hit@k": 0.5, "recall@k": 0.95, "mrr": 0.95},
+           "question": {"hit@k": 0.97, "recall@k": 0.9, "mrr": 0.9}}
+    assert gate_failures(bad) == ["keywords hit@k 0.500 < 0.93"]

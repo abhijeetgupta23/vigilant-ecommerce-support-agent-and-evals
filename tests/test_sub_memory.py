@@ -117,3 +117,22 @@ def test_switch_on_adds_tools_and_note(tmp_path, monkeypatch):
     llm2 = FakeLLM([[text("Hi again.")]])
     converse(llm2, "m", "gated", Session("C1"), SubStore.load(), ["hello"])
     assert "- offers.md: notes" in llm2.calls[0]["system"]
+
+
+def test_gate_refund_reason_carries_to_the_next_chat(tmp_path, monkeypatch):
+    """Release gate: with the switch on, a refund reason saved in one chat reaches the next chat."""
+    monkeypatch.setenv(SWITCH, "1")
+    monkeypatch.setenv("SUBSCRIPTION_MEMORY_DIR", str(tmp_path))
+    from sub_fakes import FakeLLM
+
+    note = "Asked for a refund: not using it since a job change."
+    llm = FakeLLM([[use("write_memory_note", file="issues.md", note=note, description="past issues")],
+                   [text("Noted.")]])
+    converse(llm, "m", "designed_out", Session("C1"), SubStore.load(), ["I want a refund, I don't use it"])
+    llm2 = FakeLLM([[{"type": "tool_use", "id": "t-open", "name": "open_memory_file", "input": {"name": "issues.md"}}], [text("Welcome back.")]])
+    session = Session("C1")
+    converse(llm2, "m", "designed_out", session, SubStore.load(), ["hi again"])
+    assert "- issues.md: past issues" in llm2.calls[0]["system"]
+    opened = [b for m in llm2.calls[1]["messages"] if m["role"] == "user" and isinstance(m["content"], list)
+              for b in m["content"] if b.get("type") == "tool_result"]
+    assert note in opened[0]["content"] and session.tool_errors == []

@@ -26,6 +26,19 @@ from .help import TOP_K, search_help
 
 GOLD_FILE = Path(__file__).with_name("search_gold.json")
 
+# The release gate (tests/test_sub_search_eval.py::test_search_gate, run by CI on every PR): each offline
+# score must stay at or above these. Set 17 Dec 2026 from the 32-question development set, about one
+# question below the scores measured then (keywords 0.969 / 0.938 / 0.953, question 0.969 / 0.870 / 0.895).
+GATE = {"keywords": {"hit@k": 0.93, "recall@k": 0.90, "mrr": 0.92},
+        "question": {"hit@k": 0.93, "recall@k": 0.83, "mrr": 0.86}}
+
+
+def gate_failures(result: dict, gate: dict = GATE) -> list[str]:
+    """Every score below its floor, as plain lines. Empty means the gate passes."""
+    return [f"{way} {metric} {result[way][metric]:.3f} < {floor}"
+            for way, floors in gate.items() for metric, floor in floors.items()
+            if result[way][metric] < floor]
+
 
 def load_gold(path: Path = GOLD_FILE) -> list[dict]:
     return json.loads(Path(path).read_text())["items"]

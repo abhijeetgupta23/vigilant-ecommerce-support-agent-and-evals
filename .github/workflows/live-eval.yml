@@ -1,0 +1,73 @@
+name: live-eval
+
+# The real model on the eval suites, only when a pull request changes what the agent is:
+# its prompt or policy, its tools and the code behind them, the help centre, the decision gate,
+# or the model settings in this file. One run per case on Haiku, design designed_out, about
+# 169 chats. Fails when a score drops below docs/scores.md on the base branch (scripts/live_gate.py).
+#
+# Needs the repo secrets ANTHROPIC_API_KEY (the bot) and OPENROUTER_API_KEY (the decision model).
+# Without them it warns and skips, like the holdout job.
+
+on:
+  pull_request:
+    paths:
+      - "subscription_agent/prompt.py"
+      - "subscription_agent/policy.md"
+      - "subscription_agent/tools.py"
+      - "subscription_agent/gates.py"
+      - "subscription_agent/bot.py"
+      - "subscription_agent/decide.py"
+      - "subscription_agent/help.py"
+      - "subscription_agent/data/**"
+      - "refund_guardrails/llm.py"
+      - "refund_guardrails/bot.py"
+      - "scripts/live_gate.py"
+      - ".github/workflows/live-eval.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: live-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LIVE_MODEL: anthropic:claude-haiku-5-5
+  LIVE_DECISION_MODEL: typesafe/jev-1.14
+  LIVE_DESIGN: designed_out
+
+jobs:
+  live-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - name: Skip when the model keys are not set
+        if: env.ANTHROPIC_API_KEY == '' || env.OPENROUTER_API_KEY == ''
+        run: echo "::warning::ANTHROPIC_API_KEY or OPENROUTER_API_KEY not set, the real-model eval did not run"
+      - uses: actions/checkout@v4
+        if: env.ANTHROPIC_API_KEY != '' && env.OPENROUTER_API_KEY != ''
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        if: env.ANTHROPIC_API_KEY != '' && env.OPENROUTER_API_KEY != ''
+        with:
+          python-version: "3.12"
+      - name: Run every suite once on the real model
+        if: env.ANTHROPIC_API_KEY != '' && env.OPENROUTER_API_KEY != ''
+        run: |
+          pip install anthropic openai > /dev/null
+          python -m subscription_agent.run --models "$LIVE_MODEL" --designs "$LIVE_DESIGN" --runs 1 \
+            --suite all --decision-model "$LIVE_DECISION_MODEL" --prompt-cache --out "$RUNNER_TEMP/live"
+      - name: Compare with the base branch's scores
+        if: env.ANTHROPIC_API_KEY != '' && env.OPENROUTER_API_KEY != ''
+        run: |
+          git show "origin/${{ github.base_ref || 'main' }}:docs/scores.md" > "$RUNNER_TEMP/base_scores.md"
+          python scripts/live_gate.py "$(ls -d "$RUNNER_TEMP"/live/*/ | tail -1)" "$RUNNER_TEMP/base_scores.md" \
+            --design "$LIVE_DESIGN"
+      - uses: actions/upload-artifact@v4
+        if: always() && env.ANTHROPIC_API_KEY != '' && env.OPENROUTER_API_KEY != ''
+        with:
+          name: live-eval-results
+          path: ${{ runner.temp }}/live
+          retention-days: 14

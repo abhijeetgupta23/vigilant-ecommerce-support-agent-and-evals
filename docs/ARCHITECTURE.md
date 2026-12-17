@@ -10,6 +10,7 @@ Kept current by every factory pull request that changes the shape of the system.
   (`llm.py`), round limit and "-yes" copies.
 - `subscription_agent/`: the subscription version (issues #7 to #12). No real-model run yet.
 - `scripts/score_gate.py` and `docs/scores.md`: the score gate used by CI.
+- `scripts/live_gate.py` and `.github/workflows/live-eval.yml`: the real-model gate. When a pull request changes the prompt, policy, tools, help centre, decision gate or model settings, CI runs every suite once on Haiku and fails if a score drops below `docs/scores.md` on the base branch (money and safety rows get no slack).
 - `holdout/`: sealed hidden tests, opened only by CI (`scripts/holdout.sh`).
 
 ## The subscription agent

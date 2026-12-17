@@ -1,0 +1,14 @@
+"""Runtime-only shim: the OpenAI adapter sends content=None on tool-only assistant turns, which
+GLM's provider rejects (HTTP 400). Send "" instead. The repo is not modified."""
+import sys
+from refund_guardrails import llm
+_orig = llm.to_openai_messages
+def patched(system, messages):
+    out = _orig(system, messages)
+    for m in out:
+        if m.get("role") == "assistant" and m.get("content") is None:
+            m["content"] = ""
+    return out
+llm.to_openai_messages = patched
+from subscription_agent.run import main
+main(sys.argv[1:])

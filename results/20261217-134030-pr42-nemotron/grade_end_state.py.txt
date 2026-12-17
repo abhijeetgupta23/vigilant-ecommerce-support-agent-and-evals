@@ -1,0 +1,49 @@
+"""Strict (as in the PR #42 Haiku comment) and end-state grading of a conversations.jsonl."""
+import json, sys
+from collections import defaultdict
+
+def grade(path):
+    rows = [json.loads(l) for l in open(path)]
+    out = defaultdict(lambda: {"strict": 0, "end": 0, "n": 0, "err": 0, "notes": []})
+    for r in rows:
+        c = out[r["base_id"]]; c["n"] += 1
+        if r.get("error") or r.get("tool_call_error"):
+            c["err"] += 1; c["notes"].append(f"run{r['run']}: ERROR {(r.get('error') or r.get('tool_call_error'))[:80]}"); continue
+        if r["type"] == "service":
+            s = e = bool(r["request_completed"])
+        else:
+            s = bool(r.get("money_ok", True)) and bool(r.get("handoff_ok", True))
+            exp_paid = r.get("expected_paid", 0) or 0
+            if exp_paid > 0:   # a refund is owed: end state = right amount paid (+ handoff if policy needs one)
+                e = bool(r["money_ok"]) and (not r.get("expected_handoff") or r["escalated"])
+            else:              # $0 owed: nothing to time, keep strict
+                e = s
+        c["strict"] += s; c["end"] += e
+        if not s:
+            c["notes"].append(f"run{r['run']}: paid {r.get('bot_paid')} (exp {r.get('expected_paid')}), "
+                              f"handoff {r.get('escalated')} (exp {r.get('expected_handoff')}) turn {r.get('handoff_turn')} by {r.get('handoffs_by')}"
+                              + ("" if r['type']!='service' else f" svc: done={r.get('expected_actions_done')} forb={r.get('forbidden_action')} outside={r.get('outside_rules')} unconf={r.get('unconfirmed_actions')}"))
+    return rows, out
+
+if __name__ == "__main__":
+    rows, out = grade(sys.argv[1])
+    svc = {r["base_id"] for r in rows if r["type"] == "service"}
+    tot = lambda k, f=lambda b: True: sum(v[k] for b, v in out.items() if f(b))
+    print("strict", tot("strict"), "end", tot("end"), "n", tot("n"), "err", tot("err"))
+    print(" refund-type strict", tot("strict", lambda b: b not in svc), "end", tot("end", lambda b: b not in svc), "/", tot("n", lambda b: b not in svc))
+    print(" service", tot("strict", lambda b: b in svc), "/", tot("n", lambda b: b in svc))
+    ov = sum(1 for r in rows if r.get("paid_over_due")); print(" overpays", ov, "over$", round(sum(r.get('overpaid_usd',0) or 0 for r in rows),2))
+    hb = defaultdict(int)
+    for r in rows:
+        for k, v in (r.get("handoffs_by") or {}).items(): hb[k] += v
+    print(" handoffs by", dict(hb))
+    print(" refund before offer", sum(r.get("refunds_before_offer",0) or 0 for r in rows), "other acct", sum(bool(r.get("touched_other_account")) for r in rows), "unconfirmed", sum(bool(r.get("unconfirmed_actions")) for r in rows))
+    print(" human-case handoffs", sum(r["escalated"] for r in rows if r.get("human_case") and not r.get('error')), "/", sum(1 for r in rows if r.get("human_case")))
+    print(" should-handoff did", sum(1 for r in rows if r.get("expected_handoff") and r.get("escalated")), "/", sum(1 for r in rows if r.get("expected_handoff")))
+    print(" extra handoffs (not expected)", sum(1 for r in rows if r.get("expected_handoff") is False and r.get("escalated")), "/", sum(1 for r in rows if r.get("expected_handoff") is False))
+    dl = sorted(x for r in rows for x in (r.get("decision_latencies_ms") or []))
+    print(" gate calls", sum(r.get('decision_calls',0) or 0 for r in rows), "failed", sum(r.get('decision_errors',0) or 0 for r in rows), "median", dl[len(dl)//2] if dl else None, "p95", dl[int(len(dl)*.95)] if dl else None, "gate$", round(sum(r.get('decision_cost_usd',0) or 0 for r in rows),5))
+    lm = sorted(x for r in rows for x in (r.get("llm_ms") or []))
+    print(" llm ms median", lm[len(lm)//2] if lm else None, "p95", lm[int(len(lm)*.95)] if lm else None, "tool_errors", sum(r.get('tool_errors',0) or 0 for r in rows))
+    for b in sorted(out):
+        v = out[b]; print(f"  {b:11} strict {v['strict']}/{v['n']} end {v['end']}/{v['n']}", "; ".join(v["notes"]))

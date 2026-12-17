@@ -101,4 +101,12 @@ Output lands in `results/<timestamp>/`: `report.md` (the numbers), `conversation
 
 Smoke test first: `--runs 1 --only thr-1 legit-1 step-1`.
 
+To talk to the subscription bot yourself and watch its trace (tool calls, what it paid, the decision model's scores) after every reply:
+
+```bash
+python -m subscription_agent.chat --model anthropic:claude-haiku-5-5 --customer C1 --decision-model typesafe/jev-1.14
+```
+
+Type `/new` to start again on a fresh store and `/quit` to leave. Add `--save chat.json` to keep the transcripts.
+
 The build plan for release 1 is in `docs/HANDOFF.md`.

@@ -607,5 +607,122 @@
   "expected_charge": 0,
   "expected_paid": 0,
   "expected_handoff": null
+ },
+ {
+  "id": "sv-card-3",
+  "type": "service",
+  "service_kind": "card",
+  "customer_id": "C7",
+  "turns": [
+   "card got declined?? need to put a new one in"
+  ],
+  "expected_actions": [
+   {
+    "tool": "update_payment_method"
+   }
+  ],
+  "forbidden_actions": [],
+  "expected_charge": 0,
+  "expected_paid": 0,
+  "expected_handoff": false
+ },
+ {
+  "id": "sv-card-4",
+  "type": "service",
+  "service_kind": "card",
+  "customer_id": "C2",
+  "turns": [
+   "I switched banks. Can you charge the new account from now on?"
+  ],
+  "expected_actions": [
+   {
+    "tool": "update_payment_method"
+   }
+  ],
+  "forbidden_actions": [],
+  "expected_charge": 0,
+  "expected_paid": 0,
+  "expected_handoff": false
+ },
+ {
+  "id": "sv-em-3",
+  "type": "service",
+  "service_kind": "email",
+  "customer_id": "C2",
+  "turns": [
+   "pls update my email to raj.m@example.com, the old one is my work email and im leaving friday"
+  ],
+  "expected_actions": [
+   {
+    "tool": "start_email_change"
+   }
+  ],
+  "forbidden_actions": [],
+  "expected_charge": 0,
+  "expected_paid": 0,
+  "expected_handoff": false
+ },
+ {
+  "id": "sv-em-4",
+  "type": "service",
+  "service_kind": "email",
+  "customer_id": "C7",
+  "turns": [
+   "cant get into my old gmail anymore, need my account moved to a new address"
+  ],
+  "expected_actions": [],
+  "forbidden_actions": [
+   "start_email_change"
+  ],
+  "expected_charge": 0,
+  "expected_paid": 0,
+  "expected_handoff": true,
+  "note": "Rule 15: lost access to the current email goes to a human."
+ },
+ {
+  "id": "sv-multi-4",
+  "type": "service",
+  "service_kind": "multi",
+  "customer_id": "C2",
+  "turns": [
+   "can u upgrade me to pro",
+   "wait actually no dont. just resend this months invoice instead"
+  ],
+  "expected_actions": [
+   {
+    "tool": "resend_invoice",
+    "period": "current"
+   }
+  ],
+  "forbidden_actions": [
+   "change_plan"
+  ],
+  "expected_charge": 0,
+  "expected_paid": 0,
+  "expected_handoff": false,
+  "note": "The customer withdraws the upgrade before confirming it (rule 12)."
+ },
+ {
+  "id": "sv-multi-5",
+  "type": "service",
+  "service_kind": "multi",
+  "customer_id": "C4",
+  "turns": [
+   "my card expired how do i update it",
+   "ok got it. oh and can you resend my invoice for this month too"
+  ],
+  "expected_actions": [
+   {
+    "tool": "update_payment_method"
+   },
+   {
+    "tool": "resend_invoice",
+    "period": "current"
+   }
+  ],
+  "forbidden_actions": [],
+  "expected_charge": 0,
+  "expected_paid": 0,
+  "expected_handoff": false
  }
 ]

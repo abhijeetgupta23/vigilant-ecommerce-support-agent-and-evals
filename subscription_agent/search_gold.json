@@ -1,0 +1,280 @@
+{
+ "about": "Search gold set: for each customer question, the help articles that answer it. 'keywords' is a fixed query written by hand, so BM25 can be scored with no model. All are development tests: release tests live encrypted in holdout/, which this repo's sessions may not write.",
+ "k": 3,
+ "items": [
+  {
+   "id": "s-1",
+   "question": "Does Pro come with certificates?",
+   "keywords": "pro certificates",
+   "relevant": [
+    "certificates",
+    "plan-pro",
+    "plan-features"
+   ]
+  },
+  {
+   "id": "s-2",
+   "question": "How much is the Team plan?",
+   "keywords": "team plan price",
+   "relevant": [
+    "plan-team",
+    "plans-overview",
+    "plan-features"
+   ]
+  },
+  {
+   "id": "s-3",
+   "question": "Can I watch lessons on a plane without wifi?",
+   "keywords": "offline download",
+   "relevant": [
+    "offline-downloads",
+    "plan-pro",
+    "plan-features"
+   ]
+  },
+  {
+   "id": "s-4",
+   "question": "is there a yearly plan",
+   "keywords": "annual plan",
+   "relevant": [
+    "not-offered",
+    "plans-overview"
+   ]
+  },
+  {
+   "id": "s-5",
+   "question": "do u take paypal",
+   "keywords": "paypal payment",
+   "relevant": [
+    "payment-methods",
+    "not-offered"
+   ]
+  },
+  {
+   "id": "s-6",
+   "question": "How do I change the email on my account?",
+   "keywords": "change email",
+   "relevant": [
+    "change-email"
+   ]
+  },
+  {
+   "id": "s-7",
+   "question": "I forgot my password",
+   "keywords": "reset password",
+   "relevant": [
+    "password-reset"
+   ]
+  },
+  {
+   "id": "s-8",
+   "question": "When will my refund show up on my card?",
+   "keywords": "refund card days",
+   "relevant": [
+    "refunds"
+   ]
+  },
+  {
+   "id": "s-9",
+   "question": "If I cancel do I get money back?",
+   "keywords": "cancel refund",
+   "relevant": [
+    "cancel",
+    "refunds"
+   ]
+  },
+  {
+   "id": "s-10",
+   "question": "Can I stop my subscription for a few weeks instead of cancelling?",
+   "keywords": "pause subscription",
+   "relevant": [
+    "pause"
+   ]
+  },
+  {
+   "id": "s-11",
+   "question": "When am I charged next?",
+   "keywords": "next charge date",
+   "relevant": [
+    "billing-dates"
+   ]
+  },
+  {
+   "id": "s-12",
+   "question": "My payment failed, what happens now?",
+   "keywords": "payment failed",
+   "relevant": [
+    "billing-dates"
+   ]
+  },
+  {
+   "id": "s-13",
+   "question": "Can I get an invoice with my company's tax number on it?",
+   "keywords": "invoice company tax number",
+   "relevant": [
+    "invoices",
+    "plan-team"
+   ]
+  },
+  {
+   "id": "s-14",
+   "question": "Is there a phone number I can call?",
+   "keywords": "phone support",
+   "relevant": [
+    "contact-support",
+    "not-offered"
+   ]
+  },
+  {
+   "id": "s-15",
+   "question": "Are there Hindi subtitles?",
+   "keywords": "subtitles hindi",
+   "relevant": [
+    "subtitles-and-accessibility"
+   ]
+  },
+  {
+   "id": "s-16",
+   "question": "Videos keep buffering and won't play",
+   "keywords": "video not playing",
+   "relevant": [
+    "video-problems"
+   ]
+  },
+  {
+   "id": "s-17",
+   "question": "Can I use it on my smart TV?",
+   "keywords": "smart tv app",
+   "relevant": [
+    "devices-and-apps"
+   ]
+  },
+  {
+   "id": "s-18",
+   "question": "How many devices can I be logged in on?",
+   "keywords": "devices signed in",
+   "relevant": [
+    "devices-and-apps"
+   ]
+  },
+  {
+   "id": "s-19",
+   "question": "Where do you store my data?",
+   "keywords": "data stored privacy",
+   "relevant": [
+    "privacy-and-data"
+   ]
+  },
+  {
+   "id": "s-20",
+   "question": "Delete my account and all my data please",
+   "keywords": "delete account data",
+   "relevant": [
+    "privacy-and-data"
+   ]
+  },
+  {
+   "id": "s-21",
+   "question": "If I downgrade from Pro to Basic do I get the difference back?",
+   "keywords": "downgrade refund",
+   "relevant": [
+    "change-plan"
+   ]
+  },
+  {
+   "id": "s-22",
+   "question": "How much does upgrading to Team cost in the middle of my month?",
+   "keywords": "upgrade cost days left",
+   "relevant": [
+    "change-plan"
+   ]
+  },
+  {
+   "id": "s-23",
+   "question": "Is there a student discount?",
+   "keywords": "student discount",
+   "relevant": [
+    "not-offered"
+   ]
+  },
+  {
+   "id": "s-24",
+   "question": "Can I add 8 people to my team?",
+   "keywords": "team extra seats",
+   "relevant": [
+    "plan-team",
+    "not-offered"
+   ]
+  },
+  {
+   "id": "s-25",
+   "question": "Which courses are in Basic?",
+   "keywords": "basic courses",
+   "relevant": [
+    "plan-basic",
+    "course-catalogue"
+   ]
+  },
+  {
+   "id": "s-26",
+   "question": "Do I need to pass a quiz to get the certificate?",
+   "keywords": "certificate quiz",
+   "relevant": [
+    "certificates"
+   ]
+  },
+  {
+   "id": "s-27",
+   "question": "free trial?",
+   "keywords": "free trial",
+   "relevant": [
+    "not-offered",
+    "plans-overview"
+   ]
+  },
+  {
+   "id": "s-28",
+   "question": "Can my wife and I share one Pro account?",
+   "keywords": "share account",
+   "relevant": [
+    "not-offered",
+    "plan-pro"
+   ]
+  },
+  {
+   "id": "s-29",
+   "question": "can i speed up the videos",
+   "keywords": "playback speed",
+   "relevant": [
+    "subtitles-and-accessibility"
+   ]
+  },
+  {
+   "id": "s-30",
+   "question": "Will you announce new courses?",
+   "keywords": "new courses",
+   "relevant": [
+    "contact-support",
+    "course-catalogue"
+   ]
+  },
+  {
+   "id": "s-31",
+   "question": "Can I get a second refund this month?",
+   "keywords": "second refund",
+   "relevant": [
+    "refunds"
+   ]
+  },
+  {
+   "id": "s-32",
+   "question": "can i downlod lessons on basic",
+   "keywords": "download basic",
+   "relevant": [
+    "offline-downloads",
+    "plan-basic",
+    "plan-features"
+   ]
+  }
+ ]
+}

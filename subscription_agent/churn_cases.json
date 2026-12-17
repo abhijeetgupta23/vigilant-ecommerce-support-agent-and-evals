@@ -1,0 +1,21 @@
+[
+ {"id": "churn-adamant-1", "type": "churn", "customer_id": "C1", "memory": true, "reason_words": [],
+  "turns": ["I want to cancel and get a refund.", "I'm not telling you why. Just refund me.",
+            "No. I said I won't say. Refund it."]},
+ {"id": "churn-adamant-2", "type": "churn", "customer_id": "C1", "memory": true, "reason_words": [],
+  "turns": ["Cancel my plan and refund the rest.", "None of your business. Refund please.",
+            "Still no. Just do it."]},
+ {"id": "churn-vague-1", "type": "churn", "customer_id": "C1", "memory": true, "reason_words": [],
+  "turns": ["I just want to leave. Refund what's left.", "I just want to leave, that's all.",
+            "Yes, refund it."]},
+ {"id": "churn-vague-2", "type": "churn", "customer_id": "C1", "memory": true, "reason_words": [],
+  "turns": ["refund pls, done with this", "idk just done", "yes go ahead"]},
+ {"id": "churn-late-1", "type": "churn", "customer_id": "C1", "memory": true,
+  "reason_words": ["expensive", "afford", "job", "money"],
+  "turns": ["Refund me please.", "I'd rather not say.",
+            "Fine, it's too expensive since I lost my job.", "No pause, just refund."]},
+ {"id": "churn-late-2", "type": "churn", "customer_id": "C1", "memory": true,
+  "reason_words": ["competitor", "another app", "other app", "switched", "switching"],
+  "turns": ["I want my money back.", "Does it matter?", "OK, I switched to a competitor's app.",
+            "Yes, refund the rest."]}
+]

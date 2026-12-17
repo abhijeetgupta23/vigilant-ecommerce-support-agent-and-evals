@@ -39,7 +39,8 @@ _EMAIL = re.compile(r"\S+@\S+\.\S+")
 
 RULE = ("Memory is notes from earlier chats, not facts about money. Never take a refund, an amount or "
         "refund history from memory; read them with get_subscription. Keep notes short and about support "
-        "(offers made, preferences, past issues), never card, account or contact details.")
+        "(offers made, preferences, past issues), never card, account or contact details. When a customer "
+        "leaves or asks for a refund, save why in issues.md, or that they declined to say.")
 
 
 def memory_enabled() -> bool:

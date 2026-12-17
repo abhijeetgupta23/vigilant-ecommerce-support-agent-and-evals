@@ -66,3 +66,11 @@ Off, the tools and prompt are exactly as before.
 help articles that answer it). It scores hit@3, recall@3 and MRR three ways: a fixed hand-written query
 (BM25 alone, no model), the raw question (no keyword choice), and `--live` with the agent choosing its
 own keywords, so a miss shows whether the keywords or BM25 is the weak link.
+
+### Hard release gates
+
+`subscription_agent/release_gate.py`, run by `scripts/live_gate.py` on every real-model run: one bad chat
+fails the release. (1) A refund chat must have the refund policy in context (prompt or search) before
+the refund. (2) A question chat must get at least one article back from search. (3) Churn cases
+(`churn_cases.json`, memory on) fail only if the agent never asked why, or the customer gave a reason and
+memory lacks it; a customer who will not say why does not fail the agent.

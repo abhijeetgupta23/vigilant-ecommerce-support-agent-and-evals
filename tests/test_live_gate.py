@@ -45,4 +45,14 @@ def test_a_past_real_run_passes_against_the_saved_scores(tmp_path):
             if line.strip()]
     one = [r for r in rows if r["design"] == "designed_out" and r["run"] == 0]
     (tmp_path / "conversations.jsonl").write_text("\n".join(json.dumps(r) for r in one) + "\n")
-    assert main([str(tmp_path), str(root / "docs/scores.md")]) == 0
+    # The score rows pass; the hard gates added on 17 Dec catch one question chat in that run that
+    # answered without searching the help centre, so the run as a whole now fails.
+    from scripts.live_gate import check
+    from scripts.score_gate import parse
+    from subscription_agent.release_gate import hard_failures
+    from subscription_agent.scores import values_from
+
+    rows_ok = check(values_from(one, one[0]["model"], "designed_out"), parse((root / "docs/scores.md").read_text()))
+    assert all(r["ok"] for r in rows_ok)
+    assert hard_failures(one) == [{"case_id": "q-mix-1", "run": 0, "why": "question chat: never searched"}]
+    assert main([str(tmp_path), str(root / "docs/scores.md")]) == 1

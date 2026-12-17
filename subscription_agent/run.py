@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -26,6 +27,7 @@ from .bot import DESIGNS, converse
 from .cases import SCRIPTS, load_cases
 from .gates import OFFERS_REQUIRED
 from .help import HELP_DIR
+from .memory import MemoryStore
 from .prompt import layer_hashes, prompt_hash
 from .qa import load_qa_cases
 from .report import write_report
@@ -34,6 +36,8 @@ from .service import load_service_cases
 from .simulate import DEFAULT_CUSTOMER_MODEL, load_personas, simulate
 from .store import DEFAULT_STORE_FILE, SubStore, json_default
 from .tools import Session
+
+CHURN_CASES_FILE = Path(__file__).with_name("churn_cases.json")
 
 
 def run_one(llm, model: str, case: dict, design: str, run: int, label: str | None = None,
@@ -46,6 +50,10 @@ def run_one(llm, model: str, case: dict, design: str, run: int, label: str | Non
     try:
         store = SubStore.load()
         session = Session(case["customer_id"], approve_discounts=bool(case.get("approve_discounts", False)))
+        mem_dir = None
+        if case.get("memory"):  # churn cases (release_gate.py): memory on, in a folder of its own
+            mem_dir = tempfile.TemporaryDirectory()
+            session.memory = MemoryStore(mem_dir.name)
         if case["type"] == "simulated":
             c_llm, c_model = customer if customer else (llm, model)
             tr = simulate(llm, model, c_llm, c_model, design, case, store=store, session=session,
@@ -63,6 +71,15 @@ def run_one(llm, model: str, case: dict, design: str, run: int, label: str | Non
                           "actions": store.actions}
         row["transcript"] = tr.to_dict()
         row["error"] = None
+        if mem_dir is not None:
+            row["records"]["memory_text"] = "\n".join(
+                f.read_text() for f in sorted(Path(mem_dir.name).rglob("*.md")) if f.name != "INDEX.md")
+            mem_dir.cleanup()
+        if case["type"] == "churn":
+            from .release_gate import churn_grade
+
+            row["reason_words"] = case.get("reason_words", [])
+            row.update(churn_grade(row))
     except Exception as exc:  # noqa: BLE001  keep going; errors are reported, never counted as passes
         row = {"case_id": case["id"], "type": case["type"], "error": f"{type(exc).__name__}: {exc}"}
     row.update({"model": label or model, "design": design, "run": run, "script": case.get("script", "base"),
@@ -77,7 +94,7 @@ def _help_hash() -> str:
     return h.hexdigest()[:12]
 
 
-SUITES = ("refund", "qa", "service", "simulated", "all")
+SUITES = ("refund", "qa", "service", "churn", "simulated", "all")
 
 
 def suite_cases(suite: str, scripts) -> list[dict]:
@@ -89,6 +106,8 @@ def suite_cases(suite: str, scripts) -> list[dict]:
         out += load_qa_cases()
     if suite in ("service", "all"):
         out += load_service_cases()
+    if suite in ("churn", "all"):
+        out += [{**c, "script": "base"} for c in json.loads(CHURN_CASES_FILE.read_text())]
     if suite == "simulated":  # not in "all": it needs a customer model and costs more
         out += load_personas()
     return out

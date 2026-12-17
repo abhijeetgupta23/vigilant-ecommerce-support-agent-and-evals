@@ -27,6 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.score_gate import parse
+from subscription_agent.release_gate import hard_failures
 from subscription_agent.scores import ROWS, values_from
 
 HARD = {
@@ -100,15 +101,21 @@ def main(argv: list[str] | None = None) -> int:
     compared = check(values_from(rows, model, a.design), parse(Path(a.base_scores).read_text()))
     failed = [r for r in compared if not r["ok"]]
     gated = [r for r in compared if not r["info"]]
+    hard = hard_failures([r for r in rows if r.get("model") == model and r.get("design") == a.design])
     verdict = (f"live gate: FAIL ({len(failed)} of {len(gated)} rows worse than allowed)" if failed
                else f"live gate: pass ({len(gated)} rows, {len(rows)} chats, {model}, {a.design})")
+    if hard:
+        verdict += f"\nhard gates: FAIL ({len(hard)} chats)\n" + "\n".join(
+            f"- {h['case_id']} run {h['run']}: {h['why']}" for h in hard)
+    else:
+        verdict += "\nhard gates: pass (refund policy in context, search returns something, churn reason)"
     report = f"{verdict}\n\n{table(compared)}\n"
     print(report)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a") as f:
             f.write(f"## Real-model eval gate\n\n{report}")
-    return 1 if failed or not gated else 0
+    return 1 if failed or hard or not gated else 0
 
 
 if __name__ == "__main__":
